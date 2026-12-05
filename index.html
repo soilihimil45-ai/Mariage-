@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mariage de Yassine & Zoulaykhah</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background-color: #f6f3ee;
+      font-family: Georgia, serif;
+      color: #3a3226;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+
+    /* ÉTAPE 1 : L'ENVELOPPE */
+    .envelope-screen {
+      text-align: center;
+      cursor: pointer;
+      transition: opacity 0.5s ease;
+    }
+    .envelope {
+      position: relative;
+      width: 260px;
+      height: 175px;
+      background-color: #dfcbb0;
+      margin: 0 auto 20px;
+      border-radius: 6px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    }
+    .flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 0;
+      height: 0;
+      border-left: 130px solid transparent;
+      border-right: 130px solid transparent;
+      border-top: 100px solid #cbb08c;
+      transform-origin: top;
+      transition: transform 0.6s ease;
+      z-index: 3;
+    }
+    .envelope.open .flap {
+      transform: rotateX(180deg);
+    }
+    .seal {
+      position: absolute;
+      top: 82px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 36px;
+      height: 36px;
+      background-color: #b89758;
+      border-radius: 50%;
+      z-index: 4;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 14px;
+      transition: opacity 0.3s;
+    }
+    .envelope.open .seal {
+      opacity: 0;
+    }
+    .hint {
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+      letter-spacing: 3px;
+      color: #7a6646;
+      font-weight: bold;
+    }
+
+    /* ÉTAPE 2 : L'INVITATION + RÉPONSE */
+    .card-screen {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      max-width: 450px;
+      width: 100%;
+      background: #fff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+      animation: fadeIn 0.8s ease forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(15px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .card-screen img {
+      width: 100%;
+      border-radius: 8px;
+      margin-bottom: 20px;
+    }
+    .rsvp-box {
+      width: 100%;
+      text-align: center;
+      border-top: 1px solid #eee;
+      padding-top: 18px;
+    }
+    .rsvp-box h2 {
+      font-size: 20px;
+      margin: 0 0 12px;
+      color: #8c6d3f;
+    }
+    input[type="text"], input[type="number"] {
+      width: 90%;
+      padding: 10px;
+      margin-bottom: 12px;
+      border: 1px solid #d4c4a8;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 15px;
+      text-align: center;
+    }
+    .btn-group {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin-top: 5px;
+    }
+    button {
+      padding: 12px 24px;
+      font-size: 15px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: transform 0.2s, opacity 0.2s;
+    }
+    button:active {
+      transform: scale(0.97);
+    }
+    .btn-yes {
+      background-color: #b89758;
+      color: white;
+    }
+    .btn-no {
+      background-color: #e5e0d8;
+      color: #5a5245;
+    }
+    #statusMessage {
+      margin-top: 15px;
+      font-weight: bold;
+      color: #6b532c;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ÉCRAN 1 : ENVELOPPE -->
+  <div class="envelope-screen" id="envelopeScreen" onclick="openInvitation()">
+    <div class="envelope" id="envelope">
+      <div class="flap"></div>
+      <div class="seal">💍</div>
+    </div>
+    <div class="hint">TOUCHE LA LETTRE</div>
+  </div>
+
+  <!-- ÉCRAN 2 : FAIRE-PART + FORMULAIRE -->
+  <div class="card-screen" id="cardScreen">
+    <img src="D03e3646-8f26-49d9-910a-e423b531a26f.jpeg" alt="Faire-part de mariage">
+
+    <div class="rsvp-box" id="rsvpBox">
+      <h2>Confirmez votre présence</h2>
+      <input type="text" id="guestName" placeholder="Votre prénom et nom" required>
+      <input type="number" id="guestCount" placeholder="Nombre de personnes (ex: 1, 2...)" min="1" max="10">
+      
+      <div class="btn-group">
+        <button class="btn-yes" onclick="sendResponse('OUI, je serai présent(e)')">Oui, avec plaisir</button>
+        <button class="btn-no" onclick="sendResponse('NON, je ne pourrai pas venir')">Non, désolé(e)</button>
+      </div>
+      <p id="statusMessage"></p>
+    </div>
+  </div>
+
+  <script>
+    // COLLE TON LIEN FORMSPREE ENTRE LES GUILLEMETS CI-DESSOUS :
+    const FORMSPREE_URL = "https://formspree.io/f/mnpvqdqg";
+
+    function openInvitation() {
+      document.getElementById('envelope').classList.add('open');
+      setTimeout(() => {
+        document.getElementById('envelopeScreen').style.display = 'none';
+        document.getElementById('cardScreen').style.display = 'flex';
+      }, 650);
+    }
+
+    async function sendResponse(choice) {
+      const name = document.getElementById('guestName').value.trim();
+      const count = document.getElementById('guestCount').value || "1";
+      const status = document.getElementById('statusMessage');
+
+      if (!name) {
+        status.textContent = "Merci d'indiquer votre nom avant de répondre.";
+        return;
+      }
+
+      status.textContent = "Envoi de votre réponse...";
+
+      try {
+        const response = await fetch(FORMSPREE_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify({
+            Invite: name,
+            Reponse: choice,
+            Nombre_de_personnes: choice.startsWith("OUI") ? count : "0"
+          })
+        });
+
+        if (response.ok) {
+          document.getElementById('rsvpBox').innerHTML = `
+            <h2>Merci ${name} !</h2>
+            <p>Votre réponse (<strong>${choice}</strong>) a bien été enregistrée.</p>
+          `;
+        } else {
+          status.textContent = "Une erreur s'est produite. Réessayez.";
+        }
+      } catch (error) {
+        status.textContent = "Problème de connexion. Réessayez.";
+      }
+    }
+  </script>
+
+</body>
+</html>
