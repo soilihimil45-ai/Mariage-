@@ -1024,7 +1024,7 @@
         <!-- FAIRE-PART : image fournie par les mariés -->
         <div class="fp-cadre"><span class="fp-reflet" id="refletCarte" aria-hidden="true"></span><img class="fp-image" id="fpImage" src="faire-part-1056.webp" srcset="faire-part-720.webp 720w, faire-part-1056.webp 1056w" sizes="(min-width: 467px) 384px, calc(90vw - 36px)" width="1056" height="1490" alt="Faire-part de mariage. En tête, la basmala et le verset 21 de la sourate Ar-Rûm : « Il a créé de vous, pour vous, des épouses afin que vous trouviez auprès d'elles la sakinah, et Il a mis entre vous de la mawadda et de la rahma. » La famille Ben Ahmed et la famille Soilihi ont le plaisir de vous convier au mariage de leurs enfants le vendredi 25 décembre 2026. Hommes : 14h00. Femmes : 16h00. Adresse : 196 rue du Paradis, 60190 Rémy."></div>
         <p class="fp-lieu fp-itineraire" id="fpLieuWrap">
-          <a id="fpLieu" target="_blank" rel="noopener" href="#">📍 Voir l'itinéraire</a>
+          <a id="fpLieu" target="_blank" rel="noopener" href="#">📍 Itinéraire avec Waze</a>
         </p>
         </div>
 
@@ -1241,7 +1241,7 @@
       document.getElementById('fpFemmes').textContent = INVITATION.horaireFemmes;
       const lieu = document.getElementById('fpLieu');
       if (INVITATION.lieu) {
-        lieu.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(INVITATION.lieu);
+        lieu.href = 'https://waze.com/ul?q=' + encodeURIComponent(INVITATION.lieu) + '&navigate=yes';
       } else {
         document.getElementById('fpLieuWrap').hidden = true;
       }
