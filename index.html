@@ -5,114 +5,268 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Mariage de Yassine & Zoulaykhah</title>
   <style>
+    * { box-sizing: border-box; }
     body {
       margin: 0;
       min-height: 100vh;
       display: flex;
       justify-content: center;
       align-items: center;
-      background-color: #f6f3ee;
+      background-color: #f4f2ee;
       font-family: Georgia, serif;
       color: #3a3226;
-      padding: 20px;
-      box-sizing: border-box;
+      overflow-x: hidden;
     }
 
-    .envelope-screen {
-      text-align: center;
-      cursor: pointer;
-      transition: opacity 0.5s ease;
-    }
-    .envelope {
+    /* SCÈNE PRINCIPALE AVEC DENTELLE BORDEAUX À DROITE */
+    .stage {
       position: relative;
-      width: 260px;
-      height: 175px;
-      background-color: #6b1d2f;
-      margin: 0 auto 20px;
-      border-radius: 6px;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.18);
+      width: 100%;
+      max-width: 480px;
+      min-height: 100vh;
+      background-color: #f4f2ee;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      perspective: 1500px;
     }
-    .flap {
+
+    /* BANDE DE DENTELLE BORDEAUX DESSINÉE EN SVG */
+    .lace-border {
+      position: fixed;
+      top: 0;
+      right: max(0px, calc(50vw - 240px));
+      width: 175px;
+      height: 100vh;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0.92;
+      transition: filter 0.8s ease;
+    }
+    .stage.opened .lace-border {
+      filter: blur(4px) brightness(0.92);
+    }
+
+    /* ENSEMBLE ENVELOPPE VERT OLIVE (DESSINÉE EN CODE) */
+    .envelope-container {
+      position: relative;
+      z-index: 3;
+      width: 290px;
+      height: 310px;
+      margin-top: -30px;
+      cursor: pointer;
+      transition: filter 0.8s ease, transform 0.8s ease;
+    }
+    .stage.opened .envelope-container {
+      filter: blur(4px) brightness(0.9);
+      transform: scale(0.97);
+    }
+
+    /* Rabat supérieur ouvert avec doublure rose poudré + gravure YZ */
+    .env-flap {
       position: absolute;
       top: 0;
       left: 0;
-      width: 0;
-      height: 0;
-      border-left: 130px solid transparent;
-      border-right: 130px solid transparent;
-      border-top: 100px solid #521322;
-      transform-origin: top;
-      transition: transform 0.6s ease;
-      z-index: 3;
-    }
-    .envelope.open .flap {
-      transform: rotateX(180deg);
-    }
-    .seal {
-      position: absolute;
-      top: 82px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 36px;
-      height: 36px;
-      background-color: #b89758;
-      border-radius: 50%;
-      z-index: 4;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+      width: 290px;
+      height: 125px;
+      background: #6b704b;
+      clip-path: polygon(50% 0%, 100% 100%, 0% 100%);
       display: flex;
-      align-items: center;
       justify-content: center;
-      color: #fff;
-      font-size: 14px;
-      transition: opacity 0.3s;
+      align-items: flex-end;
     }
-    .envelope.open .seal {
-      opacity: 0;
-    }
-    .hint {
-      font-family: 'Courier New', monospace;
-      font-size: 13px;
-      letter-spacing: 3px;
-      color: #6b1d2f;
-      font-weight: bold;
+    .env-flap-liner {
+      width: 274px;
+      height: 115px;
+      background: radial-gradient(circle at 30% 40%, #edd3cc, #dfbeb6);
+      clip-path: polygon(50% 0%, 100% 100%, 0% 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding-top: 28px;
+      position: relative;
     }
 
-    .card-screen {
-      display: none;
+    /* Corps de l'enveloppe vert olive + doublure intérieure rose */
+    .env-body {
+      position: absolute;
+      top: 124px;
+      left: 0;
+      width: 290px;
+      height: 186px;
+      background: linear-gradient(180deg, #f3dcd6 0%, #e6c6be 100%);
+      border-radius: 0 0 6px 6px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.16);
+      overflow: visible;
+    }
+    /* Plis latéraux vert olive */
+    .env-side-left {
+      position: absolute;
+      inset: 0;
+      background: #6b704b;
+      clip-path: polygon(0 0, 52% 55%, 0 100%);
+      z-index: 4;
+      pointer-events: none;
+    }
+    .env-side-right {
+      position: absolute;
+      inset: 0;
+      background: #626744;
+      clip-path: polygon(100% 0, 48% 55%, 100% 100%);
+      z-index: 4;
+      pointer-events: none;
+    }
+    /* Rabat inférieur vert olive */
+    .env-bottom {
+      position: absolute;
+      inset: 0;
+      background: #737852;
+      clip-path: polygon(0 100%, 50% 44%, 100% 100%);
+      border-top: 1px solid rgba(255,255,255,0.15);
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    /* POCHETTE BLANCHE ET DORÉE EN BAS À DROITE */
+    .gold-pocket {
+      position: absolute;
+      bottom: -8px;
+      right: 10px;
+      width: 126px;
+      height: 158px;
+      background: #fdfbf7;
+      border: 1px solid #e6dcc8;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+      z-index: 6;
+      overflow: hidden;
+    }
+    /* Rabat diagonal blanc et doré avec initiales YZ */
+    .gold-pocket-front {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 76px;
+      background: linear-gradient(135deg, #ffffff 0%, #f7f3ea 100%);
+      clip-path: polygon(0 0, 100% 34%, 100% 100%, 0% 100%);
+      border-top: 1.5px solid #d4af37;
+      z-index: 9;
+      display: flex;
+      align-items: flex-end;
+      padding: 8px 12px;
+      pointer-events: none;
+    }
+
+    /* TEXTE TOUCHEZ LA LETTRE */
+    .touch-label {
+      position: relative;
+      z-index: 4;
+      margin-top: 22px;
+      font-family: "Courier New", monospace;
+      font-size: 13px;
+      font-weight: bold;
+      letter-spacing: 3.5px;
+      color: #6b1d2f;
+      cursor: pointer;
+      transition: opacity 0.4s ease;
+    }
+    .stage.opened .touch-label {
+      opacity: 0;
+    }
+
+    /* CARTE 3D (PETITE CARTE VASE ROSE -> FAIRE-PART + FORMULAIRE) */
+    .flip-card {
+      position: fixed;
+      top: calc(50% - 10px);
+      left: calc(50% + 72px);
+      width: 112px;
+      height: 145px;
+      transform: translate(-50%, -50%) rotateY(0deg);
+      transform-style: preserve-3d;
+      z-index: 8;
+      cursor: pointer;
+      transition:
+        top 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+        left 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+        width 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+        height 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 1.15s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Étape 1 : La petite carte se soulève hors de la pochette blanche/dorée */
+    .stage.lifting .flip-card {
+      top: calc(50% - 95px);
+      z-index: 20;
+      transform: translate(-50%, -50%) rotateY(0deg) scale(1.06);
+    }
+
+    /* Étape 2 : Elle pivote en 3D et s'agrandit au centre de l'écran */
+    .stage.opened .flip-card {
+      top: 50%;
+      left: 50%;
+      width: 90vw;
+      max-width: 420px;
+      height: 84vh;
+      z-index: 20;
+      transform: translate(-50%, -50%) rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 6px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+    }
+
+    /* FACE AVANT : Petite carte rosée avec motif vase floral rose */
+    .card-front {
+      background: #f5e6e0;
+      border: 4px solid #fdfbf7;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: center;
+      padding-top: 14px;
+    }
+
+    /* FACE ARRIÈRE : Vrai faire-part blanc/doré + Formulaire RSVP */
+    .card-back {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 16px;
+      transform: rotateY(180deg);
+      overflow-y: auto;
+      display: flex;
       flex-direction: column;
       align-items: center;
-      max-width: 450px;
-      width: 100%;
-      background: #fff;
-      padding: 20px;
-      border-radius: 12px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-      animation: fadeIn 0.8s ease forwards;
     }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(15px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .card-screen img {
+    .card-back img {
       width: 100%;
       border-radius: 8px;
-      margin-bottom: 20px;
+      margin-bottom: 16px;
     }
+
     .rsvp-box {
       width: 100%;
       text-align: center;
       border-top: 1px solid #eee;
-      padding-top: 18px;
+      padding-top: 14px;
     }
     .rsvp-box h2 {
-      font-size: 20px;
-      margin: 0 0 12px;
-      color: #8c6d3f;
+      font-size: 18px;
+      margin: 0 0 10px;
+      color: #6b704b;
     }
     input[type="text"], input[type="number"] {
-      width: 90%;
+      width: 92%;
       padding: 10px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       border: 1px solid #d4c4a8;
       border-radius: 6px;
       font-family: inherit;
@@ -121,32 +275,25 @@
     }
     .btn-group {
       display: flex;
-      gap: 12px;
+      gap: 10px;
       justify-content: center;
-      margin-top: 5px;
+      margin-top: 4px;
     }
     button {
-      padding: 12px 24px;
-      font-size: 15px;
+      padding: 12px 18px;
+      font-size: 14px;
       border: none;
       border-radius: 6px;
       cursor: pointer;
       font-weight: bold;
-      transition: transform 0.2s, opacity 0.2s;
+      transition: transform 0.2s;
     }
-    button:active {
-      transform: scale(0.97);
-    }
-    .btn-yes {
-      background-color: #6b1d2f;
-      color: white;
-    }
-    .btn-no {
-      background-color: #e5e0d8;
-      color: #5a5245;
-    }
+    button:active { transform: scale(0.96); }
+    .btn-yes { background-color: #6b1d2f; color: white; }
+    .btn-no { background-color: #e5e0d8; color: #5a5245; }
     #statusMessage {
-      margin-top: 15px;
+      margin-top: 10px;
+      font-size: 14px;
       font-weight: bold;
       color: #6b1d2f;
     }
@@ -154,39 +301,120 @@
 </head>
 <body>
 
-  <div class="envelope-screen" id="envelopeScreen" onclick="openInvitation()">
-    <div class="envelope" id="envelope">
-      <div class="flap"></div>
-      <div class="seal">💍</div>
-    </div>
-    <div class="hint">TOUCHE LA LETTRE</div>
-  </div>
+  <div class="stage" id="stage">
+    <!-- DENTELLE BORDEAUX À DROITE -->
+    <svg class="lace-border" viewBox="0 0 180 800" preserveAspectRatio="none">
+      <defs>
+        <pattern id="burgundyLace" width="90" height="100" patternUnits="userSpaceOnUse">
+          <path d="M25,0 Q5,25 25,50 Q5,75 25,100" fill="none" stroke="#6b1d2f" stroke-width="3"/>
+          <circle cx="45" cy="25" r="16" fill="none" stroke="#6b1d2f" stroke-width="2" stroke-dasharray="3 2"/>
+          <circle cx="45" cy="25" r="7" fill="#6b1d2f" opacity="0.35"/>
+          <circle cx="55" cy="75" r="18" fill="none" stroke="#6b1d2f" stroke-width="2" stroke-dasharray="3 2"/>
+          <circle cx="55" cy="75" r="8" fill="#6b1d2f" opacity="0.35"/>
+          <path d="M25,25 L90,25 M25,50 L90,50 M25,75 L90,75 M45,0 L45,100 M72,0 L72,100" stroke="#6b1d2f" stroke-width="0.8" opacity="0.4"/>
+          <path d="M35,10 Q65,25 35,40 M35,60 Q65,75 35,90" fill="none" stroke="#6b1d2f" stroke-width="1.5"/>
+        </pattern>
+      </defs>
+      <rect x="0" y="0" width="180" height="800" fill="url(#burgundyLace)"/>
+    </svg>
 
-  <div class="card-screen" id="cardScreen">
-    <img src="d03e3646-8f26-49d9-910a-e423b531a26f.jpeg" alt="Faire-part de mariage">
-
-    <div class="rsvp-box" id="rsvpBox">
-      <h2>Confirmez votre présence</h2>
-      <input type="text" id="guestName" placeholder="Votre prénom et nom" required>
-      <input type="number" id="guestCount" placeholder="Nombre de personnes (ex: 1, 2...)" min="1" max="10">
-      
-      <div class="btn-group">
-        <button class="btn-yes" onclick="sendResponse('OUI, je serai présent(e)')">Oui, avec plaisir</button>
-        <button class="btn-no" onclick="sendResponse('NON, je ne pourrai pas venir')">Non, désolé(e)</button>
+    <!-- ENVELOPPE VERT OLIVE OUVERTE + DOUBLURE ROSE + POCHETTE BLANCHE/DORÉE -->
+    <div class="envelope-container" onclick="openCard()">
+      <div class="env-flap">
+        <div class="env-flap-liner">
+          <!-- Initiales YZ gravées dans la doublure -->
+          <span style="font-family: Georgia, serif; font-style: italic; font-size: 32px; color: #f9ece8; text-shadow: 0 1px 2px rgba(130,80,80,0.45); letter-spacing: -2px;">YZ</span>
+        </div>
       </div>
-      <p id="statusMessage"></p>
+
+      <div class="env-body">
+        <div class="env-side-left"></div>
+        <div class="env-side-right"></div>
+        <div class="env-bottom"></div>
+
+        <!-- Pochette blanche et dorée en bas à droite -->
+        <div class="gold-pocket">
+          <div class="gold-pocket-front">
+            <span style="font-family: Georgia, serif; font-style: italic; font-size: 20px; color: #c5a049; letter-spacing: -1px;">YZ</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="touch-label" onclick="openCard()">TOUCHEZ LA LETTRE</div>
+
+    <!-- PETITE CARTE VASE ROSE QUI SE SOULÈVE ET SE RETOURNE EN 3D -->
+    <div class="flip-card" id="flipCard" onclick="openCard()">
+      <!-- Face avant : petite carte avec vase floral rose -->
+      <div class="card-face card-front">
+        <svg width="54" height="68" viewBox="0 0 60 80">
+          <!-- Vase / fontaine rose -->
+          <path d="M22,68 L38,68 L35,62 C42,56 42,46 34,43 L26,43 C18,46 18,56 25,62 Z" fill="#c48387" opacity="0.8"/>
+          <!-- Bouquet floral rose -->
+          <circle cx="30" cy="32" r="8" fill="#d49397"/>
+          <circle cx="21" cy="36" r="6" fill="#c48387"/>
+          <circle cx="39" cy="36" r="6" fill="#c48387"/>
+          <circle cx="26" cy="24" r="5" fill="#dfb0b3"/>
+          <circle cx="35" cy="25" r="5" fill="#dfb0b3"/>
+          <path d="M30,43 L30,22 M30,38 L18,28 M30,38 L42,28" stroke="#a6696d" stroke-width="1.3"/>
+        </svg>
+      </div>
+
+      <!-- Face arrière : Faire-part blanc/doré + Formulaire RSVP -->
+      <div class="card-face card-back">
+        <img src="d03e3646-8f26-49d9-910a-e423b531a26f.jpeg" alt="Faire-part de mariage">
+
+        <div class="rsvp-box" id="rsvpBox">
+          <h2>Confirmez votre présence</h2>
+          <input type="text" id="guestName" placeholder="Nom de la famille / Prénom" required>
+          <input type="number" id="guestCount" placeholder="Nombre de personnes (ex: 1, 2...)" min="1" max="15">
+
+          <div class="btn-group">
+            <button class="btn-yes" onclick="sendResponse('OUI, avec plaisir')">Oui, avec plaisir</button>
+            <button class="btn-no" onclick="sendResponse('NON, désolé(e)')">Non, désolé(e)</button>
+          </div>
+          <p id="statusMessage"></p>
+        </div>
+      </div>
     </div>
   </div>
 
   <script>
     const FORMSPREE_URL = "https://formspree.io/f/mnpvqdqg";
+    let isAnimating = false;
+    let isOpen = false;
 
-    function openInvitation() {
-      document.getElementById('envelope').classList.add('open');
+    function openCard() {
+      if (isAnimating || isOpen) return;
+      isAnimating = true;
+      const stage = document.getElementById('stage');
+
+      // 1. La petite carte se soulève hors de la pochette blanche/dorée
+      stage.classList.add('lifting');
+
+      // 2. Elle pivote en 3D et s'agrandit pour révéler le faire-part
       setTimeout(() => {
-        document.getElementById('envelopeScreen').style.display = 'none';
-        document.getElementById('cardScreen').style.display = 'flex';
-      }, 650);
+        stage.classList.remove('lifting');
+        stage.classList.add('opened');
+        isOpen = true;
+        isAnimating = false;
+      }, 380);
+    }
+
+    function closeCard() {
+      isAnimating = true;
+      const stage = document.getElementById('stage');
+
+      // 1. La carte se retourne vers la face vase rose au-dessus de la pochette
+      stage.classList.remove('opened');
+      stage.classList.add('lifting');
+
+      // 2. Elle redescend dans la pochette blanche/dorée, laissant l'enveloppe ouverte
+      setTimeout(() => {
+        stage.classList.remove('lifting');
+        isOpen = false;
+        isAnimating = false;
+      }, 1150);
     }
 
     async function sendResponse(choice) {
@@ -195,7 +423,7 @@
       const status = document.getElementById('statusMessage');
 
       if (!name) {
-        status.textContent = "Merci d'indiquer votre nom avant de répondre.";
+        status.textContent = "Merci d'indiquer le nom de votre famille avant de répondre.";
         return;
       }
 
@@ -206,25 +434,11 @@
           method: "POST",
           headers: { "Content-Type": "application/json", "Accept": "application/json" },
           body: JSON.stringify({
-            Invite: name,
+            Famille: name,
             Reponse: choice,
             Nombre_de_personnes: choice.startsWith("OUI") ? count : "0"
           })
         });
 
         if (response.ok) {
-          document.getElementById('rsvpBox').innerHTML = `
-            <h2>Merci ${name} !</h2>
-            <p>Votre réponse (<strong>${choice}</strong>) a bien été enregistrée.</p>
-          `;
-        } else {
-          status.textContent = "Une erreur s'est produite. Réessayez.";
-        }
-      } catch (error) {
-        status.textContent = "Problème de connexion. Réessayez.";
-      }
-    }
-  </script>
-
-</body>
-</html>
+          document.get
