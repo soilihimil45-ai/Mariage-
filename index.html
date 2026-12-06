@@ -3,7 +3,31 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Mariage de Yassine & Zoulaykhah</title>
+  <title>Mariage de Yassine &amp; Zoulaykhah – 25 décembre 2026</title>
+  <meta name="description" content="Les familles Ben Ahmed et Soilihi vous convient au mariage de Yassine &amp; Zoulaykhah, le vendredi 25 décembre 2026. Ouvrez le faire-part et confirmez votre présence.">
+  <meta name="theme-color" content="#f4f2ee">
+
+  <!-- Aperçu quand le lien est partagé (WhatsApp, SMS, Messenger, Facebook…) -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:url" content="https://soilihimil45-ai.github.io/Mariage-/">
+  <meta property="og:title" content="Mariage de Yassine &amp; Zoulaykhah – 25 décembre 2026">
+  <meta property="og:description" content="Les familles Ben Ahmed et Soilihi vous convient au mariage de leurs enfants. Ouvrez le faire-part et confirmez votre présence.">
+  <!-- Image de prévisualisation (1200 × 630, format conseillé par WhatsApp et Facebook) -->
+  <meta property="og:image" content="https://soilihimil45-ai.github.io/Mariage-/apercu-partage.jpg">
+  <meta property="og:image:secure_url" content="https://soilihimil45-ai.github.io/Mariage-/apercu-partage.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Vous êtes invités au mariage de Yassine &amp; Zoulaykhah, vendredi 25 décembre 2026 — enveloppe vert olive scellée d'un cachet de cire doré">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Mariage de Yassine &amp; Zoulaykhah – 25 décembre 2026">
+  <meta name="twitter:description" content="Les familles Ben Ahmed et Soilihi vous convient au mariage de leurs enfants. Ouvrez le faire-part et confirmez votre présence.">
+  <meta name="twitter:image" content="https://soilihimil45-ai.github.io/Mariage-/apercu-partage.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Seulement les polices affichées (Amiri et Montserrat ne servaient qu'à l'ancien faire-part texte, masqué) -->
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600&family=Great+Vibes&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; }
     body {
@@ -25,6 +49,9 @@
       max-width: 480px;
       min-height: 100vh;
       overflow: hidden;
+      /* Coupe tout ce qui dépasse de la scène, dans tous les navigateurs (iPhone compris) :
+         rien ne peut élargir la page ni décaler le faire-part */
+      contain: paint;
       perspective: 1500px;
       display: flex;
       justify-content: center;
@@ -50,10 +77,13 @@
       cursor: pointer;
       opacity: 1;
     }
+    .env-closed { transform-origin: 50% 50%; transition: opacity 0.6s ease; }
+    /* Pendant l'ouverture, la photo ouverte s'installe instantanément SOUS la photo fermée,
+       qui s'efface ensuite en fondu : aucun saut d'image. */
+    .stage.opening .env-opened { transition: none; }
     .stage.is-open .env-closed {
       opacity: 0;
       pointer-events: none;
-      transform: translateX(-50%) scale(1.03);
     }
 
     /* 2. Enveloppe ouverte (reste visible à la fin avec tous les détails) */
@@ -61,48 +91,316 @@
       z-index: 2;
       opacity: 0;
       cursor: pointer;
+      transition: opacity 0.35s ease, transform 1.4s cubic-bezier(0.22, 1, 0.36, 1), filter 1.2s ease;
     }
     .stage.is-open .env-opened {
       opacity: 1;
     }
-    .stage.card-zoomed .env-opened {
+    /* Pendant que la carte sort : l'enveloppe recule et se floute (effet profondeur de champ).
+       Le flou vient d'une image précalculée (IMG_3770-flou.jpg) en fondu : bien plus fluide
+       sur mobile qu'un filtre CSS blur() animé. */
+    .stage.scene-dim .env-opened {
       transform: translateX(-50%) scale(1.06);
-      filter: blur(5px) brightness(0.88);
       cursor: default;
     }
+    .env-dim {
+      z-index: 2;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 1.1s ease, transform 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .stage.scene-dim .env-dim {
+      opacity: 1;
+      transform: translateX(-50%) scale(1.06);
+    }
 
-    /* CARTE 3D (PETITE CARTE VASE ROSE -> FAIRE-PART + FORMULAIRE) */
+    /* EFFETS D'OUVERTURE (calques alignés sur les photos, positionnés par le script) */
+    .fx-layer {
+      display: none;
+      pointer-events: none;
+      transition: none;
+      will-change: transform;
+      backface-visibility: hidden;
+    }
+    .fx-inside { z-index: 4; }
+    .fx-flap { z-index: 5; overflow: hidden; }
+    .fx-layer > img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .fx-patch { z-index: 4; }
+    .fx-papier { position: absolute; inset: 0; }
+    .fx-papier > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .fx-seal-bas { z-index: 6; }
+
+    /* GESTE : l'enveloppe ne réagit qu'à un appui prolongé ou un glissement */
+    .env-closed {
+      touch-action: none;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    .crack, .hold-ring {
+      position: fixed;
+      z-index: 6;
+      pointer-events: none;
+      overflow: visible;
+    }
+    .crack path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .crack .c-ombre { stroke: rgba(70, 45, 8, 0.85); stroke-width: 0.06; }
+    .crack .c-lumiere { stroke: rgba(255, 238, 190, 0.75); stroke-width: 0.022; transform: translate(0.018px, -0.02px); }
+    .hold-ring {
+      opacity: 0;
+      transform: rotate(-90deg);
+      transition: opacity 0.2s ease;
+    }
+    .hold-ring.actif { opacity: 1; }
+    .hold-ring circle { fill: none; stroke-width: 0.075; }
+    .hold-ring .r-fond { stroke: rgba(255, 246, 220, 0.38); }
+    .hold-ring .r-plein { stroke: #e8cc7a; stroke-linecap: round; }
+    .geste-aide {
+      position: fixed;
+      z-index: 4;
+      margin: 0;
+      padding: 0 4px;
+      text-align: center;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-style: italic;
+      font-size: 16px;
+      line-height: 1.25;
+      color: #6b1d2f;
+      text-shadow: 0 0 6px rgba(255, 250, 240, 0.95), 0 0 2px rgba(255, 250, 240, 0.9);
+      pointer-events: none;
+      opacity: 0;
+      animation: aideApparait 0.9s ease 1.4s forwards;
+    }
+    @keyframes aideApparait { to { opacity: 0.9; } }
+    .stage.opening .geste-aide, .stage.is-open .geste-aide,
+    .stage.opening .crack, .stage.is-open .crack,
+    .stage.is-open .hold-ring { display: none; }
+    /* Assombrit le rabat quand il bascule (opacité animée : pas de filtre coûteux) */
+    .fx-shade {
+      position: absolute;
+      inset: 0;
+      background: #24160c;
+      opacity: 0;
+      will-change: opacity;
+    }
+
+    /* REFLETS DORÉS : un éclat de lumière passe sur le sceau et sur le papier */
+    .shine {
+      position: fixed;
+      z-index: 4;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .shine::before {
+      content: "";
+      position: absolute;
+      top: -20%;
+      bottom: -20%;
+      left: 0;
+      width: 55%;
+      background: linear-gradient(100deg,
+        rgba(255, 246, 214, 0) 0%,
+        rgba(255, 240, 196, 0.16) 38%,
+        rgba(255, 250, 228, 0.5) 50%,
+        rgba(255, 240, 196, 0.16) 62%,
+        rgba(255, 246, 214, 0) 100%);
+      transform: translateX(-120%) skewX(-12deg);
+      animation: shineSweep 4.8s cubic-bezier(0.45, 0, 0.25, 1) 1.6s infinite;
+      will-change: transform;
+    }
+    .shine-seal { border-radius: 50%; }
+    .shine-seal::before { width: 70%; }
+    .shine-paper { border-radius: 2px; }
+    .shine-paper::before {
+      opacity: 0.55;
+      animation-delay: 1.75s;
+    }
+    @keyframes shineSweep {
+      0%   { transform: translateX(-120%) skewX(-12deg); }
+      42%  { transform: translateX(240%) skewX(-12deg); }
+      100% { transform: translateX(240%) skewX(-12deg); }
+    }
+    .stage.opening .shine, .stage.is-open .shine { display: none; }
+
+    /* Halo qui invite à toucher le sceau */
+    .seal-hint {
+      position: fixed;
+      z-index: 4;
+      border-radius: 50%;
+      border: 2px solid rgba(232, 204, 122, 0.9);
+      box-shadow: 0 0 18px rgba(212, 175, 55, 0.55);
+      pointer-events: none;
+      opacity: 0;
+      animation: sealPulse 2.2s ease-out 1.2s infinite;
+    }
+    .stage.is-open .seal-hint, .stage.opening .seal-hint { display: none; }
+    @keyframes sealPulse {
+      0%   { transform: scale(0.85); opacity: 0; }
+      25%  { opacity: 1; }
+      100% { transform: scale(1.7); opacity: 0; }
+    }
+    .seal-glow {
+      position: fixed;
+      z-index: 6;
+      border-radius: 50%;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(circle, rgba(255, 244, 200, 0.95) 0%, rgba(232, 204, 122, 0.6) 35%, rgba(212, 175, 55, 0) 70%);
+    }
+
+    /* Particules (étincelles du sceau, pétales dorés) */
+    #fxCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 9;
+      pointer-events: none;
+    }
+
+    /* CARTE "FANTÔME" QUI SORT DE LA POCHETTE, SE RETOURNE ET VIENT VERS VOUS */
+    .ghost-wrap {
+      position: fixed;
+      inset: 0;
+      z-index: 7;
+      perspective: 1300px;
+      pointer-events: none;
+      display: none;
+    }
+    .ghost {
+      position: absolute;
+      transform-style: preserve-3d;
+      container-type: inline-size;
+    }
+    .ghost-face {
+      position: absolute;
+      inset: 0;
+      border-radius: 10px;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      overflow: hidden;
+      box-shadow: 0 1px 2px rgba(40, 20, 10, 0.25);
+    }
+    .ghost, .g-shadow { will-change: transform; transform-origin: 50% 50%; }
+
+    /* OMBRES DYNAMIQUES : une ombre de contact (nette, quand la carte est posée)
+       et une ombre portée (douce, qui s'élargit et s'éloigne quand la carte s'élève) */
+    .g-shadow {
+      position: absolute;
+      border-radius: 18px;
+      pointer-events: none;
+      opacity: 0;
+    }
+    .g-shadow.ambient {
+      background: radial-gradient(closest-side, rgba(38, 18, 6, 0.5), rgba(38, 18, 6, 0.22) 60%, rgba(38, 18, 6, 0) 100%);
+    }
+    .g-shadow.contact {
+      background: radial-gradient(closest-side, rgba(24, 10, 2, 0.7), rgba(24, 10, 2, 0.35) 75%, rgba(24, 10, 2, 0) 100%);
+    }
+
+    /* Reflet doré qui glisse sur la carte quand elle accroche la lumière */
+    .g-sheen {
+      position: absolute;
+      top: -10%;
+      bottom: -10%;
+      left: 0;
+      width: 60%;
+      pointer-events: none;
+      background: linear-gradient(105deg,
+        rgba(255, 244, 210, 0) 0%,
+        rgba(255, 236, 180, 0.18) 40%,
+        rgba(255, 248, 225, 0.62) 50%,
+        rgba(255, 236, 180, 0.18) 60%,
+        rgba(255, 244, 210, 0) 100%);
+      transform: translateX(-130%);
+      will-change: transform;
+    }
+    .ghost-front {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(160deg, #f3ddd5 0%, #e4c3b8 100%);
+      color: #9e6565;
+    }
+    .ghost-front::before {
+      content: "";
+      position: absolute;
+      inset: 4.5cqi;
+      border: 1.5px solid rgba(201, 162, 58, 0.9);
+      border-radius: 4px;
+      box-shadow: inset 0 0 0 1px rgba(255, 238, 190, 0.5);
+    }
+    /* Grain du papier : un léger dégradé de lumière, plus clair en haut à gauche */
+    .ghost-front::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0) 45%, rgba(90, 40, 30, 0.08) 100%);
+      pointer-events: none;
+    }
+    .ghost-front .g-motif { font-size: 22cqi; line-height: 1; opacity: 0.7; }
+    .ghost-front .g-initials {
+      font-family: 'Great Vibes', Georgia, serif;
+      font-size: 17cqi;
+      color: #9a7a1e;
+    }
+    .ghost-back {
+      transform: rotateY(180deg);
+      background: #fff;
+    }
+    .ghost-back img, .ghost-back .g-tabs { position: absolute; border-radius: 8px; }
+    .ghost-back .g-tabs { background: #f4efe4; border-radius: 10px; }
+
+    /* CARTE FINALE (faire-part + onglets + formulaire) */
     .flip-card {
       position: relative;
       z-index: 5;
-      width: 82px;
-      height: 112px;
-      transform-style: preserve-3d;
-      opacity: 0;
-      pointer-events: none;
-      margin: 20px auto;
-      transition:
-        width 1.15s cubic-bezier(0.22, 1, 0.36, 1),
-        min-height 1.15s cubic-bezier(0.22, 1, 0.36, 1),
-        transform 1.15s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.3s ease;
-      transform: translate(38px, -22px) rotateY(0deg);
-    }
-
-    /* La petite carte se soulève hors de la pochette blanche/dorée */
-    .stage.lifting .flip-card {
-      opacity: 1;
-      transform: translate(38px, -78px) rotateY(0deg) scale(1.08);
-    }
-
-    /* Elle pivote en 3D et s'agrandit au centre */
-    .stage.card-zoomed .flip-card {
-      opacity: 1;
-      pointer-events: auto;
+      display: none;
       width: 90vw;
       max-width: 420px;
       min-height: 78vh;
-      transform: translate(0, 0) rotateY(180deg);
+      margin: 20px auto;
+      transform-style: preserve-3d;
+      transform: rotateY(180deg);
+      visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .stage.card-ready .flip-card { display: block; }
+    .stage.card-zoomed .flip-card {
+      visibility: visible;
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Le haut de la carte (onglets + faire-part) est déjà affiché par la carte qui vole :
+       seul le formulaire, révélé quand la carte se déplie, apparaît en douceur. */
+    .stage.reveal .rsvp-box {
+      animation: riseIn 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both;
+    }
+    @keyframes riseIn {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: none; }
+    }
+
+    /* « RÉDUIRE LES ANIMATIONS » (réglage du téléphone) : aucun mouvement,
+       seulement de simples fondus. L'enveloppe s'ouvre d'un toucher. */
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .seal-hint { animation: none; }
+      .shine::before { animation: none; display: none; }
+      .stage.reveal .rsvp-box { animation: none; }
+      .env-closed, .env-opened, .env-dim { transition: opacity 0.5s ease; }
+      .stage.scene-dim .env-opened, .stage.scene-dim .env-dim { transform: translateX(-50%); }
+      .lumiere-cadre, .crack, .hold-ring, .bouton-lumiere { display: none !important; }
+      .tab { transition: none; }
     }
 
     .card-face {
@@ -154,6 +452,367 @@
       margin-bottom: 18px;
     }
 
+    /* FAIRE-PART EN TEXTE */
+    :root {
+      /* Visibilité de la Kaaba en fond : 0 = invisible, 0.15 = bien visible */
+      --fond-opacite: 0.06;
+    }
+    .faire-part {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      text-align: center;
+      padding: 26px 14px 22px;
+      margin-bottom: 18px;
+      border: 1px solid #d4af37;
+      outline: 1px solid #ecdcae;
+      outline-offset: -7px;
+      border-radius: 8px;
+      background: #fffdf8;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      color: #2e2719;
+    }
+    .fp-fond {
+      position: absolute;
+      left: 50%;
+      top: 58%;
+      width: 78%;
+      transform: translate(-50%, -50%);
+      opacity: var(--fond-opacite);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .fp-contenu { position: relative; z-index: 1; }
+    .fp-basmala {
+      margin: 0 0 8px;
+      font-family: 'Amiri', serif;
+      font-size: 28px;
+      line-height: 1.6;
+      color: #9a7a1e;
+    }
+    .fp-verset-ar {
+      margin: 0 0 8px;
+      font-family: 'Amiri', serif;
+      font-size: 16px;
+      line-height: 1.9;
+      color: #2e2719;
+    }
+    .fp-verset-fr {
+      margin: 0 0 6px;
+      font-size: 15px;
+      font-style: italic;
+      line-height: 1.4;
+    }
+    .fp-source {
+      margin: 0;
+      font-size: 13px;
+      font-style: italic;
+      color: #6b6152;
+    }
+    .fp-date {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      column-gap: 10px;
+      margin: 14px 0 4px;
+      font-family: 'Montserrat', Arial, sans-serif;
+      color: #1f1a12;
+    }
+    .fp-jour, .fp-mois {
+      padding: 6px 0;
+      border-top: 1px solid #5a4a30;
+      border-bottom: 1px solid #5a4a30;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    .fp-numero {
+      font-size: 56px;
+      font-weight: 700;
+      line-height: 1;
+      color: #b07f2c;
+    }
+    .fp-annee {
+      grid-column: 1 / -1;
+      margin-top: 4px;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: #b8962e;
+    }
+    .fp-alliances {
+      display: block;
+      width: 72px;
+      margin: 8px auto 10px;
+    }
+    .fp-monogram {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      width: 84px;
+      height: 84px;
+      margin: 14px auto 16px;
+      border: 1.5px solid #d4af37;
+      border-radius: 50%;
+      font-family: 'Great Vibes', 'Cormorant Garamond', Georgia, serif;
+      font-size: 34px;
+      color: #9a7a1e;
+    }
+    .fp-monogram .fp-amp { font-size: 22px; }
+    .fp-intro {
+      margin: 0 0 10px;
+      font-size: 18px;
+      line-height: 1.45;
+    }
+    .fp-intro strong { font-weight: 600; color: #6b1d2f; }
+    .fp-names {
+      margin: 6px 0 8px;
+      font-family: 'Great Vibes', 'Cormorant Garamond', Georgia, serif;
+      font-weight: normal;
+      font-size: clamp(34px, 10vw, 46px);
+      line-height: 1.15;
+      color: #9a7a1e;
+    }
+    .fp-names .fp-amp { font-size: 0.7em; color: #6b1d2f; }
+    .fp-divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 16px auto;
+      max-width: 220px;
+      color: #b8962e;
+    }
+    .fp-divider span { flex: 1; height: 1px; background: #d4af37; }
+    .fp-horaires {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      margin: 0 0 14px;
+    }
+    .fp-horaires div {
+      min-width: 108px;
+      padding: 10px 12px;
+      border: 1px solid #e3cf95;
+      border-radius: 8px;
+      background: #fff;
+    }
+    .fp-horaires dt {
+      font-size: 13px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: #6b6152;
+    }
+    .fp-horaires dd {
+      margin: 4px 0 0;
+      font-size: 26px;
+      font-weight: 600;
+      color: #6b1d2f;
+    }
+    .fp-lieu { margin: 0 0 12px; font-size: 16px; }
+    .card-back img.fp-image { height: auto; margin-bottom: 0; display: block; }
+    /* Reflet doré sur le faire-part, qui glisse quand on incline le téléphone */
+    .fp-cadre {
+      position: relative;
+      width: 100%;
+      margin-bottom: 10px;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .fp-reflet {
+      position: absolute;
+      z-index: 1;
+      top: -15%;
+      bottom: -15%;
+      left: 0;
+      width: 70%;
+      pointer-events: none;
+      background: linear-gradient(115deg,
+        rgba(255, 244, 210, 0) 0%,
+        rgba(255, 236, 180, 0.1) 38%,
+        rgba(255, 250, 232, 0.3) 50%,
+        rgba(255, 236, 180, 0.1) 62%,
+        rgba(255, 244, 210, 0) 100%);
+      transform: translate3d(-110%, 0, 0);
+      will-change: transform;
+    }
+
+    /* LUMIÈRE QUI SUIT L'INCLINAISON DU TÉLÉPHONE */
+    /* Le cadre a exactement la taille de l'écran et coupe tout ce qui dépasse :
+       sans lui, sur iPhone, la grande nappe de lumière élargissait la page
+       (faire-part décalé à gauche, ouverture qui saute). */
+    .lumiere-cadre {
+      position: fixed;
+      z-index: 3;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .lumiere {
+      position: absolute;
+      left: -50%;
+      top: -50%;
+      width: 200%;
+      height: 200%;
+      pointer-events: none;
+      background: radial-gradient(closest-side,
+        rgba(255, 247, 224, 0.2) 0%,
+        rgba(255, 247, 224, 0.07) 30%,
+        rgba(255, 247, 224, 0) 55%,
+        rgba(40, 20, 8, 0.1) 100%);
+      will-change: transform;
+      transition: opacity 1s ease;
+    }
+    /* Une fois la carte ouverte, c'est le reflet sur le faire-part qui prend le relais */
+    .stage.scene-dim .lumiere { opacity: 0; }
+    .spec-sceau {
+      position: absolute;
+      inset: 12%;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 251, 236, 0.6) 0%, rgba(255, 246, 214, 0.18) 38%, rgba(255, 246, 214, 0) 62%);
+      transform: translate3d(-22%, -26%, 0);
+      will-change: transform;
+    }
+    .bouton-lumiere {
+      position: fixed;
+      z-index: 10;
+      top: 12px;
+      right: 12px;
+      display: none;
+      padding: 7px 13px;
+      border: 1px solid rgba(201, 162, 58, 0.75);
+      border-radius: 999px;
+      background: rgba(255, 250, 240, 0.82);
+      color: #8a6a1f;
+      font: italic 15px 'Cormorant Garamond', Georgia, serif;
+      cursor: pointer;
+      transition: opacity 0.4s ease;
+    }
+    .bouton-lumiere.visible { display: block; }
+    .bouton-lumiere.cache, .stage.scene-dim ~ .bouton-lumiere { opacity: 0; pointer-events: none; }
+    /* Bouton muet / son (sons coupés par défaut) */
+    .bouton-son {
+      position: fixed;
+      z-index: 10;
+      top: 12px;
+      left: 12px;
+      width: 38px;
+      height: 38px;
+      padding: 8px;
+      border: 1px solid rgba(201, 162, 58, 0.75);
+      border-radius: 50%;
+      background: rgba(255, 250, 240, 0.82);
+      color: #8a6a1f;
+      cursor: pointer;
+      transition: opacity 0.4s ease;
+    }
+    .bouton-son svg { display: block; width: 100%; height: 100%; }
+    .bouton-son[aria-pressed="true"] { background: rgba(255, 246, 222, 0.95); color: #6b1d2f; }
+    .stage.scene-dim ~ .bouton-son { opacity: 0; pointer-events: none; }
+
+    /* ONGLETS */
+    .tabs {
+      display: flex;
+      width: 100%;
+      gap: 6px;
+      margin-bottom: 14px;
+      padding: 4px;
+      background: #f4efe4;
+      border-radius: 10px;
+    }
+    .tab {
+      flex: 1;
+      padding: 10px 8px;
+      background: transparent;
+      color: #6b6152;
+      font-family: Georgia, serif;
+      font-size: 15px;
+      font-weight: bold;
+      border-radius: 8px;
+    }
+    .tab[aria-selected="true"] {
+      background: #fff;
+      color: #6b1d2f;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+    }
+    .tab-badge {
+      display: inline-block;
+      margin-left: 4px;
+      padding: 2px 7px;
+      border-radius: 10px;
+      background: #6b1d2f;
+      color: #fff;
+      font-size: 11px;
+      vertical-align: middle;
+    }
+    .tab-badge.ok { background: #6b704b; }
+    .tab-panel { width: 100%; }
+
+    /* CONSIGNES */
+    .consignes { text-align: left; padding: 4px 2px 14px; }
+    .consignes h2 { text-align: center; font-size: 20px; margin: 4px 0 6px; color: #6b1d2f; }
+    .consignes-intro { text-align: center; font-size: 14px; color: #6b6152; margin: 0 0 14px; }
+    .consignes-liste { list-style: none; margin: 0 0 16px; padding: 0; }
+    .consignes-liste li {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 12px 4px;
+      border-bottom: 1px solid #efe6d2;
+      font-size: 15px;
+      line-height: 1.45;
+    }
+    .consignes-liste strong { display: block; color: #3a3226; margin-bottom: 2px; }
+    .c-icone { font-size: 22px; line-height: 1.2; }
+    .consignes-accord {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 12px;
+      border: 1px solid #d4af37;
+      border-radius: 8px;
+      background: #fffaf0;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .consignes-accord input { width: 22px; height: 22px; margin: 0; flex-shrink: 0; accent-color: #6b1d2f; }
+
+    /* VERROU DU FORMULAIRE */
+    .rsvp-verrou {
+      padding: 12px;
+      margin-bottom: 12px;
+      border-radius: 8px;
+      background: #f8f1e6;
+      font-size: 14px;
+      color: #5a4a30;
+    }
+    .rsvp-verrou p { margin: 0 0 10px; }
+    .btn-consignes { background: #6b1d2f; color: #fff; }
+    .rsvp-champs { border: 0; margin: 0; padding: 0; min-width: 0; }
+    .rsvp-champs:disabled { opacity: 0.45; }
+    .rsvp-champs:disabled button, .rsvp-champs:disabled input { cursor: not-allowed; }
+    .fp-itineraire { margin-bottom: 16px; }
+    .fp-itineraire a {
+      display: inline-block;
+      padding: 8px 16px;
+      border: 1px solid #d4af37;
+      border-radius: 20px;
+      text-decoration: none;
+      font-size: 15px;
+    }
+    .fp-lieu a { color: #8a6a1f; }
+    .rsvp-box label {
+      display: block;
+      font-size: 13px;
+      color: #6b6152;
+      margin-bottom: 4px;
+    }
+    [role="button"]:focus-visible, button:focus-visible, input:focus-visible, a:focus-visible {
+      outline: 3px solid #d4af37;
+      outline-offset: 2px;
+    }
     .rsvp-box {
       width: 100%;
       text-align: center;
@@ -199,16 +858,152 @@
       font-weight: bold;
       color: #6b1d2f;
     }
+
+    /* ÉCRAN DE CHARGEMENT (affiché seulement si le JavaScript est actif) */
+    .chargement { display: none; }
+    .en-chargement .chargement, .chargement.sortie {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      background: radial-gradient(ellipse at 50% 42%, #fcfaf5 0%, #f4f2ee 58%, #ebe4d6 100%);
+      transition: opacity 0.85s ease, visibility 0.85s;
+    }
+    .chargement.sortie { opacity: 0; visibility: hidden; pointer-events: none; }
+    .ch-anneau { position: relative; width: 136px; height: 136px; }
+    .ch-anneau svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+    .ch-piste { fill: none; stroke: rgba(201, 162, 58, 0.2); stroke-width: 1.1; }
+    .ch-plein {
+      fill: none;
+      stroke: #c9a23a;
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      stroke-dasharray: 100;
+      stroke-dashoffset: 100;
+    }
+    .ch-mono {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Great Vibes', Georgia, serif;
+      font-size: 42px;
+      color: #9a7a1e;
+      opacity: 0;
+      transition: opacity 0.8s ease;
+    }
+    .ch-mono.pret { opacity: 1; animation: chRespire 2.6s ease-in-out infinite; }
+    .ch-mono .ch-amp { font-size: 26px; margin: 0 6px; }
+    @keyframes chRespire { 50% { transform: scale(1.04); } }
+    .ch-titre {
+      margin: 0;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 12px;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: #6b1d2f;
+    }
+    .ch-texte {
+      margin: -8px 0 0;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-style: italic;
+      font-size: 15px;
+      color: #8a7a5e;
+    }
+    /* Les animations de l'enveloppe attendent la fin du chargement */
+    .en-chargement .stage *, .en-chargement .stage *::before { animation-play-state: paused !important; }
+    @media (prefers-reduced-motion: reduce) {
+      .ch-mono.pret { animation: none; }
+    }
   </style>
+  <script>document.documentElement.classList.add('en-chargement');</script>
 </head>
 <body>
 
+  <div class="chargement" id="chargement" role="status" aria-live="polite">
+    <div class="ch-anneau" aria-hidden="true">
+      <svg viewBox="0 0 100 100" focusable="false">
+        <circle class="ch-piste" cx="50" cy="50" r="46"></circle>
+        <circle class="ch-plein" cx="50" cy="50" r="46" pathLength="100"></circle>
+      </svg>
+      <div class="ch-mono">Y<span class="ch-amp">&amp;</span>Z</div>
+    </div>
+    <p class="ch-titre">Yassine &amp; Zoulaykhah</p>
+    <p class="ch-texte">Préparation de votre invitation…</p>
+  </div>
+
   <div class="stage" id="stage">
     <!-- 1. ENVELOPPE FERMÉE AU TOUT DÉBUT -->
-    <img class="env-layer env-closed" src="IMG_3777.jpeg" alt="Touchez la lettre" onclick="openSequence()">
+    <!-- Images WebP en 3 tailles : le navigateur choisit selon l'écran (JPEG pour les très vieux navigateurs) -->
+    <picture>
+      <source type="image/webp" srcset="enveloppe-fermee-768.webp 768w, enveloppe-fermee-1152.webp 1152w, enveloppe-fermee-1536.webp 1536w" sizes="(min-width: 0px) max(min(100vw, 480px), 55.85vh), 100vw">
+      <img class="env-layer env-closed" id="envClosed" src="IMG_3777.jpeg" width="1536" height="2750" fetchpriority="high" alt="Enveloppe fermée du faire-part : maintenez le sceau ou glissez dessus pour l'ouvrir (ou appuyez sur Entrée)" role="button" tabindex="0" draggable="false" onkeydown="activateOnKey(event, openSequence)">
+    </picture>
 
     <!-- 2. ENVELOPPE OUVERTE (AVEC DOUBLURE ROSE + POCHETTE BLANCHE/DORÉE) -->
-    <img class="env-layer env-opened" src="IMG_3770.jpeg" alt="Enveloppe ouverte" onclick="reopenCard()">
+    <picture>
+      <source type="image/webp" srcset="enveloppe-ouverte-768.webp 768w, enveloppe-ouverte-1152.webp 1152w, enveloppe-ouverte-1536.webp 1536w" sizes="(min-width: 0px) max(min(100vw, 480px), 55.85vh), 100vw">
+      <img class="env-layer env-opened" src="IMG_3770.jpeg" width="1536" height="2752" alt="Enveloppe ouverte : touchez pour ressortir le faire-part" role="button" tabindex="-1" id="envOpened" onclick="reopenCard()" onkeydown="activateOnKey(event, reopenCard)">
+    </picture>
+
+    <!-- Calques d'animation (décoratifs) : intérieur de l'enveloppe, rabat fermé, rabat ouvert.
+         Leur image est recopiée par le script depuis les photos ci-dessus (même fichier, déjà chargé). -->
+    <!-- Fond flou précalculé (affiché derrière la carte) -->
+    <picture>
+      <source type="image/webp" srcset="enveloppe-ouverte-flou-384.webp">
+      <img class="env-layer env-dim" id="envDim" src="IMG_3770-flou.jpg" alt="" aria-hidden="true">
+    </picture>
+
+    <!-- Papier sous le sceau (visible une fois la moitié basse du sceau tombée) -->
+    <div class="env-layer fx-layer fx-patch" id="fxPatch" aria-hidden="true"><img data-photo="fermee" alt=""></div>
+    <img class="env-layer fx-layer fx-inside" id="fxInside" data-photo="ouverte" alt="" aria-hidden="true">
+    <div class="env-layer fx-layer fx-flap" id="fxFlapClosed" aria-hidden="true">
+      <img data-photo="fermee" alt=""><div class="fx-papier"><img data-photo="fermee" alt=""></div><div class="fx-shade"></div>
+    </div>
+    <div class="env-layer fx-layer fx-flap" id="fxFlapOpen" aria-hidden="true">
+      <img data-photo="ouverte" alt=""><div class="fx-shade"></div>
+    </div>
+    <div class="shine shine-paper" id="shinePaper" aria-hidden="true"></div>
+    <div class="shine shine-seal" id="shineSeal" aria-hidden="true"><span class="spec-sceau" id="specSceau"></span></div>
+    <div class="lumiere-cadre" aria-hidden="true"><div class="lumiere" id="lumiere"></div></div>
+    <div class="seal-hint" id="sealHint" aria-hidden="true"></div>
+    <div class="seal-glow" id="sealGlow" aria-hidden="true"></div>
+
+    <!-- Moitié basse du sceau, qui tombe quand il se brise -->
+    <div class="env-layer fx-layer fx-seal-bas" id="fxSealBas" aria-hidden="true"><img data-photo="fermee" alt=""></div>
+    <!-- Fissure qui se dessine pendant l'appui, et anneau de progression -->
+    <svg class="crack" id="crack" viewBox="-1.2 -1.2 2.4 2.4" aria-hidden="true">
+      <path class="c-ombre" id="crackOmbre"></path>
+      <path class="c-lumiere" id="crackLumiere"></path>
+    </svg>
+    <svg class="hold-ring" id="holdRing" viewBox="-1.4 -1.4 2.8 2.8" aria-hidden="true">
+      <circle class="r-fond" r="1.25"></circle>
+      <circle class="r-plein" id="ringFg" r="1.25" stroke-dasharray="7.854" stroke-dashoffset="7.854"></circle>
+    </svg>
+    <p class="geste-aide" id="gesteAide" aria-hidden="true">Maintenez le sceau ou glissez dessus pour l'ouvrir</p>
+
+    <!-- Carte qui sort de la pochette -->
+    <div class="ghost-wrap" id="ghostWrap" aria-hidden="true">
+      <div class="g-shadow ambient" id="gShadowA"></div>
+      <div class="g-shadow contact" id="gShadowC"></div>
+      <div class="ghost" id="ghost">
+        <div class="ghost-face ghost-front">
+          <div class="g-motif">❦</div>
+          <div class="g-initials">Y &amp; Z</div>
+          <span class="g-sheen" id="sheenFront"></span>
+        </div>
+        <div class="ghost-face ghost-back" id="ghostBack">
+          <div class="g-tabs" id="ghostTabs"></div>
+          <img id="ghostImg" data-photo="faire-part" alt="">
+          <span class="g-sheen" id="sheenBack"></span>
+        </div>
+      </div>
+    </div>
 
     <!-- 3. CARTE 3D QUI SORT DE LA POCHETTE, SE RETOURNE ET Y RETOURNE -->
     <div class="flip-card" id="flipCard">
@@ -218,84 +1013,1115 @@
       </div>
 
       <div class="card-face card-back">
-        <img src="fd8979cd-1d26-4c8b-834f-e77502c41601.jpeg" alt="Faire-part de mariage">
+        <!-- FAIRE-PART EN TEXTE (les valeurs viennent de la variable INVITATION dans le script) -->
+        <!-- ONGLETS : Faire-part / Consignes -->
+        <div class="tabs" role="tablist" aria-label="Faire-part et consignes">
+          <button type="button" class="tab" role="tab" id="tabFairePart" aria-controls="panelFairePart" aria-selected="true" onclick="showTab('FairePart')">Faire-part</button>
+          <button type="button" class="tab" role="tab" id="tabConsignes" aria-controls="panelConsignes" aria-selected="false" tabindex="-1" onclick="showTab('Consignes')">Consignes <span class="tab-badge" id="tabBadge">à lire</span></button>
+        </div>
+
+        <div class="tab-panel" role="tabpanel" id="panelFairePart" aria-labelledby="tabFairePart">
+        <!-- FAIRE-PART : image fournie par les mariés -->
+        <div class="fp-cadre"><span class="fp-reflet" id="refletCarte" aria-hidden="true"></span><img class="fp-image" id="fpImage" src="faire-part-1056.webp" srcset="faire-part-720.webp 720w, faire-part-1056.webp 1056w" sizes="(min-width: 467px) 384px, calc(90vw - 36px)" width="1056" height="1489" alt="Faire-part de mariage. En tête, la basmala et le verset 21 de la sourate Ar-Rûm : « Il a créé de vous, pour vous, des épouses afin que vous trouviez auprès d'elles la sakinah, et Il a mis entre vous de la mawadda et de la rahma. » Yassine Ben Ahmed et Zoulaykhah Soilihi ont le plaisir de vous convier à leur mariage le vendredi 25 décembre 2026. Hommes : 14h00. Femmes : 16h00. Adresse : 196 rue du Paradis, 60190 Rémy."></div>
+        <p class="fp-lieu fp-itineraire" id="fpLieuWrap">
+          <a id="fpLieu" target="_blank" rel="noopener" href="#">📍 Voir l'itinéraire</a>
+        </p>
+        </div>
+
+        <!-- CONSIGNES DU MARIAGE (à lire obligatoirement avant de répondre) -->
+        <div class="tab-panel consignes" role="tabpanel" id="panelConsignes" aria-labelledby="tabConsignes" hidden>
+          <h2>Consignes du mariage</h2>
+          <p class="consignes-intro">Merci de lire attentivement ces consignes avant de confirmer votre présence.</p>
+          <ul class="consignes-liste">
+            <li><span class="c-icone" aria-hidden="true">👥</span><div><strong>Mariage séparé</strong>Les hommes et les femmes sont reçus séparément (hommes : <span id="cHommes">14h00</span>, femmes : <span id="cFemmes">16h00</span>).</div></li>
+            <li><span class="c-icone" aria-hidden="true">🔇</span><div><strong>Pas de musique</strong>Le mariage se déroule sans musique.</div></li>
+            <li><span class="c-icone" aria-hidden="true">📵</span><div><strong>Mariage déconnecté</strong>Merci de ranger vos téléphones pendant la cérémonie.</div></li>
+            <li><span class="c-icone" aria-hidden="true">🚫</span><div><strong>Pas de photos</strong>Par respect pour les mariés, aucune photo du mariage n'est autorisée.</div></li>
+            <li><span class="c-icone" aria-hidden="true">📷</span><div><strong>Des photos pour tous</strong>Des personnes seront chargées des photos pour chaque partie (hommes et femmes). Un Google Drive avec les photos sera mis à disposition de ceux qui le souhaitent.</div></li>
+          </ul>
+          <label class="consignes-accord">
+            <input type="checkbox" id="consignesOk" onchange="toggleConsignes()">
+            <span>J'ai lu les consignes et je m'engage à les respecter.</span>
+          </label>
+        </div>
+
+        <!-- Ancien faire-part en texte, gardé désactivé (retirer "hidden" pour le réafficher) -->
+        <article class="faire-part" aria-labelledby="fpNames" hidden>
+          <!-- Fond : la Kaaba, volontairement très pâle (réglable avec --fond-opacite) -->
+          <svg class="fp-fond" viewBox="0 0 200 170" aria-hidden="true" focusable="false">
+            <polygon points="20,45 105,30 185,45 110,60" fill="#6b5a3a"/>
+            <polygon points="20,45 110,60 110,165 20,150" fill="#3a3226"/>
+            <polygon points="110,60 185,45 185,150 110,165" fill="#2b251c"/>
+            <polygon points="20,70 110,85 110,94 20,79" fill="#d4af37"/>
+            <polygon points="110,85 185,70 185,79 110,94" fill="#d4af37"/>
+            <polygon points="135,108 160,103 160,142 135,147" fill="#d4af37"/>
+          </svg>
+
+          <div class="fp-contenu">
+            <p class="fp-basmala" lang="ar" dir="rtl">بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</p>
+            <p class="fp-verset-ar" lang="ar" dir="rtl">وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً وَرَحْمَةً ۚ إِنَّ فِي ذَٰلِكَ لَآيَاتٍ لِّقَوْمٍ يَتَفَكَّرُونَ</p>
+            <p class="fp-verset-fr">« (…) Il a créé de vous, pour vous, des épouses afin que vous trouviez auprès d'elles la sakinah, et Il a mis entre vous de la mawadda et de la rahma »</p>
+            <p class="fp-source">Sourate Ar-Rûm (30), verset 21.</p>
+
+            <div class="fp-divider" aria-hidden="true"><span></span>✥<span></span></div>
+
+            <div class="fp-monogram" aria-label="Monogramme Y et Z">
+              <span>Y</span><span class="fp-amp">&amp;</span><span>Z</span>
+            </div>
+
+            <p class="fp-intro">
+              Les familles <strong id="fpFamilles">Ben Ahmed et Soilihi</strong><br>
+              vous convient au halal de leurs enfants
+            </p>
+            <h1 class="fp-names" id="fpNames">Yassine <span class="fp-amp">&amp;</span> Zoulaykhah</h1>
+
+            <time class="fp-date" id="fpDate" datetime="2026-12-25">
+              <span class="fp-jour" id="fpJour">Vendredi</span>
+              <span class="fp-numero" id="fpNumero">25</span>
+              <span class="fp-mois" id="fpMois">Décembre</span>
+              <span class="fp-annee" id="fpAnnee">2026</span>
+            </time>
+
+            <svg class="fp-alliances" viewBox="0 0 120 80" aria-hidden="true" focusable="false">
+              <circle cx="45" cy="50" r="24" fill="none" stroke="#3a3226" stroke-width="3"/>
+              <circle cx="75" cy="50" r="24" fill="none" stroke="#3a3226" stroke-width="3"/>
+              <polygon points="38,22 45,14 52,22 45,30" fill="none" stroke="#b8962e" stroke-width="2.5"/>
+            </svg>
+
+            <dl class="fp-horaires">
+              <div><dt>Hommes</dt><dd id="fpHommes">14h00</dd></div>
+              <div><dt>Femmes</dt><dd id="fpFemmes">16h00</dd></div>
+            </dl>
+            <p class="fp-lieu" id="fpLieuWrap">
+              196 rue du Paradis, 60190 Rémy
+            </p>
+          </div>
+        </article>
 
         <div class="rsvp-box" id="rsvpBox">
           <h2>Confirmez votre présence</h2>
-          <input type="text" id="guestName" placeholder="Nom de la famille / Prénom" required>
-          <input type="number" id="guestCount" placeholder="Nombre de personnes (ex: 1, 2...)" min="1" max="15">
-
-          <div class="btn-group">
-            <button class="btn-yes" onclick="sendResponse('OUI, avec plaisir')">Oui, avec plaisir</button>
-            <button class="btn-no" onclick="sendResponse('NON, désolé(e)')">Non, désolé(e)</button>
+          <div class="rsvp-verrou" id="rsvpVerrou">
+            <p>Pour répondre, lisez d'abord les consignes du mariage et cochez la case en bas de l'onglet.</p>
+            <button type="button" class="btn-consignes" onclick="showTab('Consignes', true)">Lire les consignes</button>
           </div>
-          <p id="statusMessage"></p>
+          <fieldset class="rsvp-champs" id="rsvpChamps" disabled>
+            <label for="guestName">Nom de la famille / Prénom</label>
+            <input type="text" id="guestName" placeholder="Ex : Famille Martin" autocomplete="name" required>
+            <label for="guestCount">Nombre de personnes</label>
+            <input type="number" id="guestCount" placeholder="Ex : 1, 2…" min="1" max="15" inputmode="numeric">
+
+            <div class="btn-group">
+              <button type="button" class="btn-yes" onclick="sendResponse('OUI, avec plaisir')">Oui, avec plaisir</button>
+              <button type="button" class="btn-no" onclick="sendResponse('NON, désolé(e)')">Non, désolé(e)</button>
+            </div>
+          </fieldset>
+          <p id="statusMessage" role="status" aria-live="polite"></p>
         </div>
       </div>
     </div>
   </div>
 
+  <button type="button" class="bouton-lumiere" id="boutonLumiere" aria-label="Activer l'effet de lumière quand on incline le téléphone">✧ Lumière</button>
+  <button type="button" class="bouton-son" id="boutonSon" aria-pressed="false" aria-label="Activer les sons (papier, cire)">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z" fill="currentColor"/>
+      <g class="ondes" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+        <path d="M15.2 9.2a4 4 0 0 1 0 5.6"/><path d="M17.8 6.8a7.4 7.4 0 0 1 0 10.4"/>
+      </g>
+      <path class="barre" d="M15.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    </svg>
+  </button>
+  <canvas id="fxCanvas" aria-hidden="true"></canvas>
+
   <script>
+    // ============================================================
+    //  INFOS DU FAIRE-PART : modifiez uniquement ces valeurs
+    // ============================================================
+    const INVITATION = {
+      familles: "Ben Ahmed et Soilihi",
+      jour: "Vendredi",
+      numero: "25",
+      mois: "Décembre",
+      annee: "2026",
+      dateISO: "2026-12-25",          // même date au format AAAA-MM-JJ
+      horaireHommes: "14h00",
+      horaireFemmes: "16h00",
+      lieu: "196 rue du Paradis, 60190 Rémy"   // mettre "" pour masquer l'adresse
+    };
+
+    // Les calques d'animation réutilisent exactement l'image choisie par le navigateur
+    // pour chaque photo (même taille, déjà téléchargée) : aucun téléchargement en double.
+    function synchroniserImages() {
+      const source = { fermee: 'envClosed', ouverte: 'envOpened', 'faire-part': 'fpImage' };
+      for (const img of document.querySelectorAll('img[data-photo]')) {
+        const ref = document.getElementById(source[img.dataset.photo]);
+        const url = ref && ref.currentSrc;   // vide tant que le navigateur n'a pas choisi sa taille
+        if (url && img.src !== url) img.src = url;
+      }
+    }
+    for (const id of ['envClosed', 'envOpened', 'fpImage']) {
+      document.getElementById(id).addEventListener('load', synchroniserImages);
+    }
+    synchroniserImages();
+
+    // Attend qu'une image de la page soit chargée puis décodée (sans jamais échouer)
+    function imagePrete(img) {
+      const charge = img.complete && img.naturalWidth ? Promise.resolve()
+        : new Promise(ok => { img.addEventListener('load', ok, { once: true }); img.addEventListener('error', ok, { once: true }); });
+      return charge.then(() => img.decode ? img.decode() : null).catch(() => {});
+    }
+
+    // Images nécessaires seulement pour l'ouverture (enveloppe ouverte, fond flou, faire-part) :
+    // elles se chargent en arrière-plan pendant que l'invité découvre l'enveloppe.
+    // L'ouverture les attend si besoin (réseau très lent uniquement).
+    const ouverturePrete = Promise.all(['envOpened', 'envDim', 'fpImage'].map(id => imagePrete(document.getElementById(id))))
+      .then(() => {
+        synchroniserImages();
+        return Promise.all([...document.querySelectorAll('img[data-photo]')].map(i => i.decode ? i.decode().catch(() => {}) : null));
+      });
+
+    // ============================================================
+    //  ÉCRAN DE CHARGEMENT : n'attend que ce qui est visible tout de suite
+    //  (l'enveloppe fermée et les polices), pour afficher l'invitation au plus vite.
+    // ============================================================
+    (function chargement() {
+      const ecranCh = document.getElementById('chargement');
+      const html = document.documentElement;
+      if (!ecranCh || !html.classList.contains('en-chargement')) return;
+      const IMAGES = [document.getElementById('envClosed')];
+      // Uniquement les polices réellement affichées
+      const POLICES = ['400 1em "Great Vibes"', '400 1em "Cormorant Garamond"', '600 1em "Cormorant Garamond"'];
+      const DUREE_MIN = 600, DUREE_MAX = 12000;   // jamais bloqué plus de 12 s, même sur un réseau lent
+      const plein = ecranCh.querySelector('.ch-plein'), mono = ecranCh.querySelector('.ch-mono');
+      const t0 = performance.now(), total = IMAGES.length + 1;
+      let faits = 0, cible = 0, affiche = 0, fini = false;
+      const une = () => { faits++; cible = faits / total; };
+      const pause = ms => new Promise(r => setTimeout(r, ms));
+      const image = img => imagePrete(img).then(une);
+      const polices = document.fonts
+        ? Promise.all(POLICES.map(p => document.fonts.load(p).catch(() => {})))
+        : Promise.resolve();
+
+      // Le monogramme apparaît dès que sa police calligraphiée est là (pas de changement de police visible)
+      const montrerMono = () => mono.classList.add('pret');
+      if (document.fonts) document.fonts.load('400 1em "Great Vibes"').then(montrerMono, montrerMono);
+      setTimeout(montrerMono, 1500);
+
+      // L'anneau doré avance en douceur vers la progression réelle
+      (function boucle() {
+        affiche += (cible - affiche) * 0.1;
+        plein.style.strokeDashoffset = (100 - affiche * 100).toFixed(2);
+        if (!fini) requestAnimationFrame(boucle);
+      })();
+
+      const tout = Promise.all([...IMAGES.map(image), polices.then(une)]);
+      Promise.race([tout, pause(DUREE_MAX)]).then(async () => {
+        cible = 1;
+        const reste = DUREE_MIN - (performance.now() - t0);
+        await pause(Math.max(reste, 0) + 280);   // le temps que l'anneau se referme
+        fini = true;
+        plein.style.strokeDashoffset = '0';
+        ecranCh.classList.add('sortie');
+        ecranCh.setAttribute('aria-hidden', 'true');
+        html.classList.remove('en-chargement');
+        if (typeof placerHalo === 'function') placerHalo();
+        setTimeout(() => ecranCh.remove(), 1000);
+      });
+    })();
+
+    // Remplit le faire-part avec les valeurs ci-dessus
+    (function renderInvitation() {
+      document.getElementById('fpFamilles').textContent = INVITATION.familles;
+      document.getElementById('fpJour').textContent = INVITATION.jour;
+      document.getElementById('fpNumero').textContent = INVITATION.numero;
+      document.getElementById('fpMois').textContent = INVITATION.mois;
+      document.getElementById('fpAnnee').textContent = INVITATION.annee;
+      document.getElementById('fpDate').setAttribute('datetime', INVITATION.dateISO);
+      document.getElementById('fpHommes').textContent = INVITATION.horaireHommes;
+      document.getElementById('fpFemmes').textContent = INVITATION.horaireFemmes;
+      const lieu = document.getElementById('fpLieu');
+      if (INVITATION.lieu) {
+        lieu.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(INVITATION.lieu);
+      } else {
+        document.getElementById('fpLieuWrap').hidden = true;
+      }
+    })();
+
+    // Horaires repris dans l'onglet Consignes
+    document.getElementById('cHommes').textContent = INVITATION.horaireHommes;
+    document.getElementById('cFemmes').textContent = INVITATION.horaireFemmes;
+
+    // ONGLETS : affiche "FairePart" ou "Consignes"
+    function showTab(name, scrollToIt) {
+      ['FairePart', 'Consignes'].forEach(n => {
+        const active = n === name;
+        const tab = document.getElementById('tab' + n);
+        tab.setAttribute('aria-selected', active);
+        tab.tabIndex = active ? 0 : -1;
+        document.getElementById('panel' + n).hidden = !active;
+      });
+      if (scrollToIt) {
+        document.getElementById('tabConsignes').scrollIntoView({ behavior: defile(), block: 'start' });
+      }
+    }
+
+    // Déverrouille le formulaire seulement quand les consignes sont acceptées
+    function toggleConsignes() {
+      const ok = document.getElementById('consignesOk').checked;
+      document.getElementById('rsvpChamps').disabled = !ok;
+      document.getElementById('rsvpVerrou').hidden = ok;
+      const badge = document.getElementById('tabBadge');
+      badge.textContent = ok ? 'lues ✓' : 'à lire';
+      badge.classList.toggle('ok', ok);
+      if (ok) {
+        document.getElementById('rsvpBox').scrollIntoView({ behavior: defile(), block: 'start' });
+        document.getElementById('guestName').focus({ preventScroll: true });
+      }
+    }
+
     const FORMSPREE_URL = "https://formspree.io/f/mnpvqdqg";
     let busy = false;
     let isCardZoomed = false;
 
-    function openSequence() {
+    // Ouvre l'enveloppe au clavier (Entrée ou Espace) comme au toucher
+    function activateOnKey(event, action) {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        action();
+      }
+    }
+
+    // Vibration légère (Android ; iOS Safari ne la permet pas, sans erreur)
+    function vibrer(motif) {
+      try { if (navigator.vibrate) navigator.vibrate(motif); } catch (e) { /* ignoré */ }
+    }
+
+    // ============================================================
+    //  SONS DISCRETS (papier, cire) — désactivés par défaut, aucune musique.
+    //  Ils sont synthétisés à la volée : aucun fichier audio à télécharger.
+    // ============================================================
+    const son = (() => {
+      const CLE = 'mariage-son';
+      let actif = false, ctx = null, sortie = null, bruit = null, busTension = null;
+      try { actif = localStorage.getItem(CLE) === '1'; } catch (e) { /* navigation privée */ }
+      const hasard = (a, b) => a + Math.random() * (b - a);
+
+      function pret() {
+        if (!actif) return false;
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return false;
+          ctx = new AC();
+          sortie = ctx.createGain();
+          sortie.gain.value = 0.5;
+          const comp = ctx.createDynamicsCompressor();
+          sortie.connect(comp); comp.connect(ctx.destination);
+          // Deux secondes de bruit blanc : la matière première du papier et de la cire
+          bruit = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+          const d = bruit.getChannelData(0);
+          for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        }
+        if (ctx.state === 'suspended') ctx.resume();
+        return true;
+      }
+
+      // Un « grain » : un très court souffle filtré (un froissement, un craquement…)
+      function grain(t, duree, freq, q, volume, dest = sortie) {
+        const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+        s.buffer = bruit;
+        f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(volume, t + Math.min(0.006, duree * 0.25));
+        g.gain.exponentialRampToValueAtTime(0.0001, t + duree);
+        s.connect(f); f.connect(g); g.connect(dest);
+        s.start(t, hasard(0, 1.8), duree + 0.02);
+      }
+
+      return {
+        get actif() { return actif; },
+        basculer() {
+          actif = !actif;
+          try { localStorage.setItem(CLE, actif ? '1' : '0'); } catch (e) { /* ignoré */ }
+          if (pret()) this.papier(0.22, 0.35);   // petit froissement pour confirmer
+          return actif;
+        },
+        reveil() { pret(); },
+        // La cire se tend pendant l'appui : petits craquements de plus en plus serrés
+        tension(duree) {
+          if (!pret()) return;
+          this.stopTension();
+          busTension = ctx.createGain();
+          busTension.connect(sortie);
+          const t0 = ctx.currentTime, n = 16;
+          for (let i = 1; i <= n; i++) {
+            const t = t0 + duree * Math.sqrt(i / n) * 0.96;
+            grain(t, hasard(0.008, 0.018), hasard(2800, 5200), 1.6, 0.04 + 0.22 * (i / n), busTension);
+          }
+        },
+        stopTension() {
+          if (!busTension || !ctx) return;
+          busTension.gain.setTargetAtTime(0, ctx.currentTime, 0.015);
+          busTension = null;
+        },
+        // Le sceau casse : un claquement sec, un petit choc sourd, puis des miettes qui tombent
+        cire() {
+          if (!pret()) return;
+          this.stopTension();
+          const t = ctx.currentTime + 0.005;
+          [0, 0.011, 0.027, 0.05].forEach((d, i) =>
+            grain(t + d, hasard(0.018, 0.04), hasard(2200, 4200), 1.1, [0.9, 0.6, 0.45, 0.3][i]));
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = 'sine';
+          o.frequency.setValueAtTime(170, t);
+          o.frequency.exponentialRampToValueAtTime(55, t + 0.1);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(0.45, t + 0.005);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+          o.connect(g); g.connect(sortie);
+          o.start(t); o.stop(t + 0.16);
+          for (let i = 0; i < 7; i++) grain(t + hasard(0.12, 0.55), hasard(0.01, 0.02), hasard(4000, 6500), 2, hasard(0.05, 0.12));
+        },
+        // Froissement de papier : une pluie de grains, plus dense au milieu
+        papier(duree, force = 0.5) {
+          if (!pret()) return;
+          const t0 = ctx.currentTime + 0.01;
+          for (let t = 0; t < duree; t += hasard(0.012, 0.03)) {
+            const enveloppe = Math.sin(Math.PI * t / duree);
+            grain(t0 + t, hasard(0.025, 0.07), hasard(1600, 5200), 0.8, Math.max(0.002, force * enveloppe * hasard(0.15, 0.55)));
+          }
+        },
+        // La carte frotte contre la pochette : un frottement doux et continu
+        glisse(duree, force = 0.5) {
+          if (!pret()) return;
+          const t = ctx.currentTime + 0.01;
+          const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+          s.buffer = bruit; s.loop = true;
+          f.type = 'bandpass'; f.Q.value = 0.9;
+          f.frequency.setValueAtTime(1300, t);
+          f.frequency.linearRampToValueAtTime(2600, t + duree);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(0.16 * force, t + duree * 0.25);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + duree);
+          s.connect(f); f.connect(g); g.connect(sortie);
+          s.start(t, hasard(0, 1)); s.stop(t + duree + 0.05);
+          for (let i = 0; i < 5; i++) grain(t + hasard(0, duree * 0.8), hasard(0.02, 0.05), hasard(2500, 4500), 1, 0.05 * force);
+        },
+        // Léger souffle d'air quand la carte s'envole (à peine audible)
+        souffle(duree) {
+          if (!pret()) return;
+          const t = ctx.currentTime + 0.01;
+          const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+          s.buffer = bruit; s.loop = true;
+          f.type = 'lowpass'; f.Q.value = 0.7;
+          f.frequency.setValueAtTime(350, t);
+          f.frequency.exponentialRampToValueAtTime(1400, t + duree * 0.45);
+          f.frequency.exponentialRampToValueAtTime(300, t + duree);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(0.09, t + duree * 0.45);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + duree);
+          s.connect(f); f.connect(g); g.connect(sortie);
+          s.start(t, hasard(0, 1)); s.stop(t + duree + 0.05);
+        }
+      };
+    })();
+
+    // Bouton muet / son
+    function majBoutonSon() {
+      const b = document.getElementById('boutonSon');
+      b.setAttribute('aria-pressed', son.actif ? 'true' : 'false');
+      b.setAttribute('aria-label', son.actif ? 'Couper les sons' : 'Activer les sons (papier, cire)');
+      b.querySelector('.ondes').style.display = son.actif ? '' : 'none';
+      b.querySelector('.barre').style.display = son.actif ? 'none' : '';
+    }
+    document.getElementById('boutonSon').addEventListener('click', () => { son.basculer(); majBoutonSon(); });
+    majBoutonSon();
+    // Si l'invité avait activé le son lors d'une visite précédente, le navigateur
+    // n'autorise l'audio qu'après un premier geste : on le réveille à ce moment-là.
+    for (const type of ['pointerdown', 'pointerup', 'touchend', 'keydown']) {
+      addEventListener(type, () => son.reveil(), { capture: true, passive: true });
+    }
+
+    // ============================================================
+    //  OUVERTURE DE L'ENVELOPPE
+    //  Repères mesurés sur les photos (en pixels de l'image d'origine 1536 x 2752)
+    // ============================================================
+    const PHOTO = { w: 1536, h: 2752 };
+    const REPERES = {
+      sceau:   { x: 752, y: 1357, r: 78 },
+      // Ligne de cassure du sceau (en rayons du sceau, de gauche à droite)
+      fissure: [[-1.04, -0.07], [-0.79, -0.1], [-0.51, 0.04], [-0.26, -0.15], [0, 0.06],
+                [0.23, -0.12], [0.49, 0.12], [0.81, -0.06], [1.04, 0]],
+      // Petites ramifications de la fissure
+      ramifications: [[[-0.26, -0.15], [-0.36, -0.44], [-0.3, -0.62]], [[0.49, 0.12], [0.6, 0.4], [0.55, 0.58]]],
+      enveloppe: { gauche: 300, droite: 1172, charniere: 944, bas: 1605 },
+      // Contour du rabat ouvert, liseré vert compris (mesuré sur IMG_3770)
+      rabatOuvert: [[292, 950], [292, 868], [760, 490], [1182, 884], [1182, 950]],
+      carte:   { x1: 767, y1: 1102, x2: 1131, y2: 1605 },     // petite carte rose dans la pochette
+      pochette: { xG: 746, yG: 1391, xD: 1142, yD: 1268 }     // bord haut de la pochette blanche
+    };
+    const DUREES = { sceau: 170, rabatFerme: 520, rabatOuvert: 640, sortie: 950, vol: 1250 };
+
+    const $ = id => document.getElementById(id);
+    const stage = $('stage');
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    // Réglage « réduire les animations » du téléphone, suivi en direct s'il change
+    const mqMouvement = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let reduceMotion = mqMouvement.matches;
+    const defile = () => (reduceMotion ? 'auto' : 'smooth');
+    let leveeCarte = 0;   // de combien la carte monte hors de la pochette (px)
+
+    // Convertit un point de la photo en coordonnées de l'écran (la photo est en "object-fit: cover")
+    function cadre() {
+      const r = $('envClosed').getBoundingClientRect();
+      const W = r.width, H = r.height;
+      const s = Math.max(W / PHOTO.w, H / PHOTO.h);
+      return { W, H, s, left: r.left, ox: (W - PHOTO.w * s) / 2, oy: (H - PHOTO.h * s) / 2 };
+    }
+    const local = (f, x, y) => [f.ox + x * f.s, f.oy + y * f.s];          // dans le calque
+    const ecran = (f, x, y) => [f.left + f.ox + x * f.s, f.oy + y * f.s];  // dans la fenêtre
+
+    // Place le halo d'invitation sur le sceau
+    function placerHalo() {
+      const f = cadre();
+      const [x, y] = ecran(f, REPERES.sceau.x, REPERES.sceau.y);
+      const r = REPERES.sceau.r * f.s;
+      for (const [el, k] of [[$('sealHint'), 1], [$('sealGlow'), 1], [$('shineSeal'), 1], [$('crack'), 1.2], [$('holdRing'), 1.4]]) {
+        el.style.left = (x - r * k) + 'px';
+        el.style.top = (y - r * k) + 'px';
+        el.style.width = el.style.height = (2 * r * k) + 'px';
+      }
+      // Texte d'aide sous « Touchez la lettre »
+      // (centré sous l'enveloppe, sans déborder sur la dentelle)
+      const [xa1, ya] = ecran(f, REPERES.sceau.x - 470, 1840), [xa2] = ecran(f, REPERES.sceau.x + 470, 1840);
+      const ga = Math.max(8, xa1), da = Math.min(innerWidth - 8, xa2);
+      Object.assign($('gesteAide').style, { left: ga + 'px', width: (da - ga) + 'px', top: ya + 'px' });
+      // Reflet sur le papier de l'enveloppe fermée
+      const E = REPERES.enveloppe;
+      const [px1, py1] = ecran(f, E.gauche, E.charniere), [px2, py2] = ecran(f, E.droite, E.bas);
+      Object.assign($('shinePaper').style, {
+        left: px1 + 'px', top: py1 + 'px', width: (px2 - px1) + 'px', height: (py2 - py1) + 'px'
+      });
+    }
+
+    // Découpe les calques d'animation pour qu'ils collent exactement aux photos
+    function preparerCalques() {
+      const f = cadre(), E = REPERES.enveloppe, S = REPERES.sceau;
+      const pt = (x, y) => local(f, x, y).map(v => v.toFixed(1) + 'px').join(' ');
+      // Le rabat fermé : tout le triangle, avec la moitié haute du sceau collée dessus
+      $('fxFlapClosed').style.clipPath =
+        `polygon(${pt(E.gauche, E.charniere)}, ${pt(E.droite, E.charniere)}, ${pt(S.x, S.y + S.r)})`;
+
+      // Moitié basse du sceau : sous la fissure, jusqu'au bord du cachet
+      const F = REPERES.fissure.map(([u, v]) => [S.x + u * S.r, S.y + v * S.r]);
+      const arc = [];
+      for (let a = 0; a <= 180; a += 12) {
+        const t = a * Math.PI / 180;
+        arc.push([S.x + Math.cos(t) * S.r * 1.03, S.y + Math.sin(t) * S.r * 1.03]);
+      }
+      const moitieBasse = `polygon(${[...F, ...arc].map(([x, y]) => pt(x, y)).join(', ')})`;
+      $('fxSealBas').style.clipPath = moitieBasse;
+      const [scx, scy] = local(f, S.x, S.y);
+      $('fxSealBas').style.transformOrigin = `${scx.toFixed(1)}px ${scy.toFixed(1)}px`;
+
+      // Papier vierge là où était la moitié basse du sceau : on montre le papier situé
+      // un peu plus bas sur la photo. Sur le rabat (il se lève avec lui) et sur la pochette.
+      const decalage = `translateY(${(-170 * f.s).toFixed(1)}px)`;
+      const papierRabat = $('fxFlapClosed').querySelector('.fx-papier');
+      papierRabat.style.clipPath = moitieBasse;
+      papierRabat.querySelector('img').style.transform = decalage;
+      $('fxPatch').style.clipPath = `circle(${(S.r * 1.1 * f.s).toFixed(1)}px at ${scx.toFixed(1)}px ${scy.toFixed(1)}px)`;
+      $('fxPatch').querySelector('img').style.transform = decalage;
+      $('fxInside').style.clipPath =
+        `polygon(${pt(E.gauche - 2, E.charniere - 1)}, ${pt(E.droite + 2, E.charniere - 1)}, ${pt(S.x, S.y + S.r + 4)})`;
+      $('fxFlapOpen').style.clipPath = `polygon(${REPERES.rabatOuvert.map(([x, y]) => pt(x, y)).join(', ')})`;
+      const [cx, cy] = local(f, (E.gauche + E.droite) / 2, E.charniere);
+      const origine = `${cx.toFixed(1)}px ${cy.toFixed(1)}px`;
+      $('fxFlapClosed').style.transformOrigin = origine;
+      $('fxFlapOpen').style.transformOrigin = origine;
+    }
+
+    function rabat(deg) {
+      return `translateX(-50%) perspective(1100px) rotateX(${deg}deg)`;
+    }
+
+    // ---------- Particules : étincelles du sceau et pétales dorés ----------
+    const particules = (() => {
+      const c = $('fxCanvas'), ctx = c.getContext('2d');
+      let liste = [], actif = false;
+      const ors = ['#d4af37', '#e8cc7a', '#f6e3a6', '#b8962e'];
+      const petales = ['#f2c6c2', '#e8a9a5', '#fff1dc', '#e8cc7a', '#d4af37'];
+      const pick = a => a[Math.floor(Math.random() * a.length)];
+      function taille() {
+        const d = window.devicePixelRatio || 1;
+        c.width = innerWidth * d; c.height = innerHeight * d;
+        ctx.setTransform(d, 0, 0, d, 0, 0);
+      }
+      taille();
+      addEventListener('resize', taille);
+      function boucle() {
+        ctx.clearRect(0, 0, innerWidth, innerHeight);
+        liste = liste.filter(p => p.vie > 0);
+        for (const p of liste) {
+          p.t++; p.vie--;
+          p.vy += p.g; p.vx *= p.frein; p.vy *= p.frein;
+          p.x += p.vx + Math.sin(p.t * p.freq) * p.balance;
+          p.y += p.vy;
+          p.rot += p.vr;
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, p.vie / 25) * p.alpha;
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.couleur;
+          if (p.type === 'etincelle') {
+            ctx.shadowColor = '#f6e3a6';
+            ctx.shadowBlur = 6;
+            ctx.beginPath(); ctx.arc(0, 0, p.taille, 0, Math.PI * 2); ctx.fill();
+          } else if (p.type === 'miette') {
+            // Éclat de cire : petit polygone irrégulier
+            ctx.beginPath();
+            ctx.moveTo(-p.taille, -p.taille * 0.4);
+            ctx.lineTo(p.taille * 0.3, -p.taille * 0.8);
+            ctx.lineTo(p.taille, p.taille * 0.2);
+            ctx.lineTo(-p.taille * 0.2, p.taille * 0.7);
+            ctx.closePath(); ctx.fill();
+          } else {
+            ctx.scale(1, 0.25 + Math.abs(Math.cos(p.t * 0.06 + p.phase)));
+            ctx.beginPath(); ctx.ellipse(0, 0, p.taille, p.taille * 0.62, 0, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        }
+        if (liste.length) requestAnimationFrame(boucle);
+        else { actif = false; ctx.clearRect(0, 0, innerWidth, innerHeight); }
+      }
+      function lancer() { if (!actif) { actif = true; requestAnimationFrame(boucle); } }
+      return {
+        eclat(x, y, n = 46) {
+          for (let i = 0; i < n; i++) {
+            const a = Math.random() * Math.PI * 2, v = 1.5 + Math.random() * 4.5;
+            liste.push({ type: 'etincelle', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1.2,
+              g: 0.07, frein: 0.955, balance: 0, freq: 0, t: 0, phase: 0, rot: 0, vr: 0, alpha: 1,
+              vie: 35 + Math.random() * 35, taille: 0.8 + Math.random() * 2, couleur: pick(ors) });
+          }
+          lancer();
+        },
+        // Miettes de cire projetées dans la direction du geste, puis qui tombent
+        miettes(x, y, ux, uy, n = 24) {
+          const cires = ['#b8862e', '#8a5a1c', '#d4a94a', '#6e4514', '#e8cc7a'];
+          for (let i = 0; i < n; i++) {
+            const a = (Math.random() - 0.5) * 2.2, v = 1.2 + Math.random() * 3.2;
+            liste.push({ type: 'miette', x: x + (Math.random() - 0.5) * 20, y,
+              vx: (ux * 0.8 + Math.sin(a)) * v, vy: (uy * 0.6 - 0.8 + Math.cos(a) * 0.3) * v,
+              g: 0.24, frein: 0.985, balance: 0, freq: 0, t: 0, phase: 0,
+              rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4, alpha: 1,
+              vie: 45 + Math.random() * 35, taille: 1.4 + Math.random() * 2.4, couleur: pick(cires) });
+          }
+          lancer();
+        },
+        pluie(n = 70) {
+          for (let i = 0; i < n; i++) {
+            const y = -20 - Math.random() * innerHeight * 0.9, vy = 0.9 + Math.random() * 1.3;
+            liste.push({ type: 'petale', x: Math.random() * innerWidth, y, vx: 0, vy,
+              g: 0, frein: 1, balance: 0.4 + Math.random() * 0.8, freq: 0.02 + Math.random() * 0.03,
+              t: Math.random() * 200, phase: Math.random() * 6, rot: Math.random() * 6,
+              vr: (Math.random() - 0.5) * 0.04, alpha: 0.75 + Math.random() * 0.25,
+              vie: Math.ceil((innerHeight - y + 30) / vy), taille: 3 + Math.random() * 4.5, couleur: pick(petales) });
+          }
+          lancer();
+        }
+      };
+    })();
+
+    // ---------- La carte qui sort de la pochette ----------
+    function rectCarteDepart() {
+      const f = cadre(), C = REPERES.carte;
+      const [x1, y1] = ecran(f, C.x1, C.y1), [x2, y2] = ecran(f, C.x2, C.y2);
+      return { left: x1, top: y1, width: x2 - x1, height: y2 - y1 };
+    }
+    function clipPochette() {
+      const f = cadre(), P = REPERES.pochette;
+      const [xg, yg] = ecran(f, P.xG, P.yG), [xd, yd] = ecran(f, P.xD, P.yD);
+      const W = innerWidth;
+      return `polygon(0 0, ${W}px 0, ${W}px ${yd}px, ${xd}px ${yd}px, ${xg}px ${yg}px, 0 ${yg}px)`;
+    }
+    // Mesure la carte finale et prépare le dos de la carte fantôme pour qu'il lui ressemble
+    function rectCarteFinale() {
+      const card = $('flipCard').getBoundingClientRect();
+      const h = Math.min(card.height, innerHeight - card.top - 14);
+      const img = $('fpImage').getBoundingClientRect();
+      const tabs = document.querySelector('.tabs').getBoundingClientRect();
+      const gi = $('ghostImg'), gt = $('ghostTabs');
+      gi.style.display = img.width ? 'block' : 'none';
+      Object.assign(gi.style, { left: (img.left - card.left) + 'px', top: (img.top - card.top) + 'px', width: img.width + 'px' });
+      Object.assign(gt.style, { left: (tabs.left - card.left) + 'px', top: (tabs.top - card.top) + 'px',
+        width: tabs.width + 'px', height: tabs.height + 'px' });
+      return { left: card.left, top: card.top, width: card.width, height: h };
+    }
+    // ---------- Moteur de la carte : uniquement des "transform" et "opacity" (60 i/s sur mobile) ----------
+    // La carte garde toujours la même taille de base (la largeur finale, au format de la petite carte),
+    // et on la déplace / agrandit / retourne avec transform. Ses deux ombres suivent le même chemin.
+    const RATIO_CARTE = (REPERES.carte.x2 - REPERES.carte.x1) / (REPERES.carte.y2 - REPERES.carte.y1);
+    // D'où vient la lumière (vecteur unitaire, ici en haut à gauche) : l'ombre part dans l'autre sens.
+    const LUMIERE = { x: -0.42, y: -0.91 };
+
+    function baseFantome(fin) {
+      const B = { left: fin.left, top: fin.top, width: fin.width, height: fin.width / RATIO_CARTE };
+      for (const id of ['ghost', 'gShadowA', 'gShadowC']) {
+        Object.assign($(id).style, { left: B.left + 'px', top: B.top + 'px', width: B.width + 'px', height: B.height + 'px' });
+      }
+      return B;
+    }
+    // Un "état" de la carte : centre (cx, cy), largeur w, rotation, avancée vers vous (z), hauteur h (0 = posée, 1 = au plus haut)
+    const etat = (r, rot, z, h) => ({ cx: r.left + r.width / 2, cy: r.top + r.width / RATIO_CARTE / 2, w: r.width, rot, z, h });
+    const melange = (a, b, t, extra) => ({
+      cx: a.cx + (b.cx - a.cx) * t, cy: a.cy + (b.cy - a.cy) * t, w: a.w + (b.w - a.w) * t, ...extra
+    });
+
+    function imageCarte(B, e) {
+      const s = e.w / B.width;
+      const dx = e.cx - (B.left + B.width / 2), dy = e.cy - (B.top + B.height / 2);
+      return { transform: `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${s.toFixed(4)}) rotateY(${e.rot}deg) translateZ(${e.z}px)` };
+    }
+    function imageOmbre(B, e, type) {
+      const s = e.w / B.width;
+      const tranche = Math.max(0.14, Math.abs(Math.cos(e.rot * Math.PI / 180)));   // carte de profil = ombre fine
+      const recul = (4 + e.h * 34) * s * (type === 'a' ? 1 : 0.25);                 // l'ombre s'éloigne quand la carte monte
+      const dx = e.cx - (B.left + B.width / 2) - LUMIERE.x * recul;
+      const dy = e.cy - (B.top + B.height / 2) - LUMIERE.y * recul;
+      const gonfle = type === 'a' ? 1.04 + e.h * 0.32 : 0.98 + e.h * 0.05;
+      const opacite = type === 'a'
+        ? (0.3 + 0.22 * e.h) * (0.55 + 0.45 * tranche)
+        : 0.62 * Math.pow(1 - e.h, 2.2) * tranche;
+      return {
+        transform: `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${(s * gonfle * tranche).toFixed(4)}, ${(s * gonfle).toFixed(4)})`,
+        opacity: opacite.toFixed(3)
+      };
+    }
+    // Joue une suite d'états sur la carte et ses ombres, parfaitement synchronisés
+    function jouer(B, etats, offsets, duree, easing) {
+      const opts = { duration: duree, easing, fill: 'forwards' };
+      const cibles = [
+        [$('ghost'), e => imageCarte(B, e)],
+        [$('gShadowA'), e => imageOmbre(B, e, 'a')],
+        [$('gShadowC'), e => imageOmbre(B, e, 'c')]
+      ];
+      let principale;
+      for (const [el, fn] of cibles) {
+        const anciennes = el.getAnimations();
+        const a = el.animate(etats.map((e, i) => ({ offset: offsets[i], ...fn(e) })), opts);
+        anciennes.forEach(x => x.cancel());
+        principale = principale || a;
+      }
+      return principale.finished;
+    }
+    function reflet(id, delai, duree) {
+      $(id).animate([{ transform: 'translateX(-130%)' }, { transform: 'translateX(230%)' }],
+        { duration: duree, delay: delai, easing: 'cubic-bezier(0.45, 0, 0.25, 1)' });
+    }
+    function nettoyerFantome() {
+      for (const id of ['ghost', 'gShadowA', 'gShadowC']) $(id).getAnimations().forEach(a => a.cancel());
+    }
+
+    async function sortirCarte() {
+      const wrap = $('ghostWrap');
+      stage.classList.add('card-ready');
+      window.scrollTo(0, 0);
+      const fin = rectCarteFinale();
+      const depart = rectCarteDepart();
+      leveeCarte = depart.height * 0.78;
+
+      if (reduceMotion) {
+        stage.classList.add('scene-dim', 'card-zoomed');
+        return;
+      }
+
+      const B = baseFantome(fin);
+      const e0 = etat(depart, 0, 0, 0);
+      const eHaut = { ...e0, cy: e0.cy - leveeCarte, h: 0.3 };
+      const eFin = etat(B, 180, 0, 0.12);
+      const eMilieu = melange(eHaut, eFin, 0.45, { rot: 95, z: 120, h: 1 });
+      eMilieu.cy -= 24;
+
+      // 1. La carte glisse hors de la pochette ; son ombre s'adoucit en s'éloignant du papier
+      wrap.style.clipPath = clipPochette();
+      jouer(B, [e0, e0], [0, 1], 1, 'linear');
+      wrap.style.display = 'block';
+      reflet('sheenFront', 220, 900);
+      son.glisse(DUREES.sortie / 1000, 0.5);
+      await jouer(B, [e0, eHaut], [0, 1], DUREES.sortie, 'cubic-bezier(0.3, 0.7, 0.25, 1)');
+      wrap.style.clipPath = 'none';
+
+      // 2. Elle vient vers vous en se retournant ; l'enveloppe recule et se floute derrière
+      stage.classList.add('scene-dim');
+      son.souffle(DUREES.vol / 1000);
+      reflet('sheenBack', DUREES.vol * 0.55, 850);
+      await jouer(B, [eHaut, eMilieu, eFin], [0, 0.45, 1], DUREES.vol, 'cubic-bezier(0.45, 0.05, 0.2, 1)');
+
+      // 3. La vraie carte se glisse sous la carte qui vole, découpée à la même hauteur :
+      //    le passage de l'une à l'autre est invisible. Puis elle se déplie vers le bas.
+      const card = $('flipCard');
+      const replie = `inset(-40px -40px ${(card.offsetHeight - B.height).toFixed(1)}px -40px round 12px)`;
+      const deplie = 'inset(-40px -40px -80px -40px round 12px)';
+      card.style.clipPath = replie;
+      stage.classList.add('card-zoomed');
+      await wrap.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, easing: 'ease-out' }).finished;
+      wrap.style.display = 'none';
+      nettoyerFantome();
+
+      stage.classList.add('reveal');
+      particules.pluie(70);
+      son.papier(0.75, 0.3);
+      await card.animate([{ clipPath: replie }, { clipPath: deplie }],
+        { duration: 950, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }).finished;
+      card.style.clipPath = '';
+    }
+
+    async function rentrerCarte() {
+      const wrap = $('ghostWrap');
+      window.scrollTo({ top: 0, behavior: defile() });
+      await wait(reduceMotion ? 0 : 550);
+      if (reduceMotion) {
+        stage.classList.remove('card-zoomed', 'reveal', 'scene-dim', 'card-ready');
+        return;
+      }
+      const fin = rectCarteFinale();
+      const depart = rectCarteDepart();
+      leveeCarte = depart.height * 0.78;
+
+      const B = baseFantome(fin);
+      const e0 = etat(depart, 0, 0, 0);
+      const eHaut = { ...e0, cy: e0.cy - leveeCarte, h: 0.3 };
+      const eFin = etat(B, 180, 0, 0.12);
+      const eMilieu = melange(eFin, eHaut, 0.55, { rot: 85, z: 120, h: 1 });
+      eMilieu.cy -= 24;
+
+      // La carte se replie vers le haut jusqu'à la taille de la carte qui vole, qui prend le relais en fondu
+      const card = $('flipCard');
+      const replie = `inset(-40px -40px ${(card.offsetHeight - B.height).toFixed(1)}px -40px round 12px)`;
+      const deplie = 'inset(-40px -40px -80px -40px round 12px)';
+      son.papier(0.55, 0.3);
+      await card.animate([{ clipPath: deplie }, { clipPath: replie }],
+        { duration: 650, easing: 'cubic-bezier(0.5, 0, 0.3, 1)', fill: 'forwards' }).finished;
+      jouer(B, [eFin, eFin], [0, 1], 1, 'linear');
+      wrap.style.display = 'block';
+      await wrap.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-in' }).finished;
+      stage.classList.remove('card-zoomed', 'reveal');
+      card.getAnimations().forEach(a => a.cancel());
+      card.style.clipPath = '';
+
+      // La carte se retourne et repart vers la pochette
+      son.souffle(DUREES.vol / 1000);
+      await jouer(B, [eFin, eMilieu, eHaut], [0, 0.55, 1], DUREES.vol, 'cubic-bezier(0.45, 0.05, 0.2, 1)');
+      stage.classList.remove('scene-dim');
+
+      // Elle redescend dans la pochette, son ombre se resserre
+      wrap.style.clipPath = clipPochette();
+      son.glisse(0.8, 0.45);
+      await jouer(B, [eHaut, e0], [0, 1], 800, 'cubic-bezier(0.5, 0, 0.6, 1)');
+      wrap.style.display = 'none';
+      wrap.style.clipPath = 'none';
+      nettoyerFantome();
+      stage.classList.remove('card-ready');
+    }
+
+    async function openSequence(dir) {
       if (busy) return;
       busy = true;
-      const stage = document.getElementById('stage');
+      if (!dir || typeof dir.x !== 'number') dir = { x: 0, y: 1 };
+      // Sur un réseau très lent, on attend que les images de l'ouverture soient prêtes (8 s maximum)
+      await Promise.race([ouverturePrete, wait(8000)]);
+      stage.classList.add('opening');
+      $('envClosed').setAttribute('tabindex', '-1');
+      $('envOpened').setAttribute('tabindex', '0');
+      son.cire();
 
-      // 1. L'enveloppe fermée s'ouvre vers IMG_3770.jpeg
+      if (!reduceMotion) {
+        const f = cadre();
+        const [sx, sy] = ecran(f, REPERES.sceau.x, REPERES.sceau.y);
+        const rS = REPERES.sceau.r * f.s;
+        vibrer([14, 40, 22]);
+
+        // 1. Le sceau se brise : la moitié haute reste sur le rabat, la moitié basse tombe
+        placerHalo();
+        preparerCalques();
+        $('fxFlapClosed').style.transform = rabat(0);
+        for (const id of ['fxPatch', 'fxInside', 'fxFlapClosed', 'fxSealBas']) $(id).style.display = 'block';
+        const sens = dir.x >= 0 ? 1 : -1;
+        const kx = dir.x * 80, chute = innerHeight * 0.45;
+        $('fxSealBas').animate([
+          { transform: 'translateX(-50%) translate(0px, 0px) rotate(0deg)', opacity: 1 },
+          { transform: `translateX(-50%) translate(${(dir.x * 6).toFixed(1)}px, ${(2 + dir.y * 4).toFixed(1)}px) rotate(${sens * 7}deg)`, opacity: 1, offset: 0.14 },
+          { transform: `translateX(-50%) translate(${(kx * 0.6).toFixed(1)}px, ${(chute * 0.35).toFixed(1)}px) rotate(${sens * 24}deg)`, opacity: 1, offset: 0.55 },
+          { transform: `translateX(-50%) translate(${kx.toFixed(1)}px, ${chute.toFixed(1)}px) rotate(${sens * 48}deg)`, opacity: 0 }
+        ], { duration: 820, easing: 'cubic-bezier(0.45, 0, 0.85, 0.5)', fill: 'forwards' });
+        $('sealGlow').animate(
+          [{ opacity: 0, transform: 'scale(0.6)' }, { opacity: 0.9, transform: 'scale(1.2)', offset: 0.3 }, { opacity: 0, transform: 'scale(2.2)' }],
+          { duration: 760, easing: 'ease-out' }
+        );
+        particules.miettes(sx, sy + rS * 0.25, dir.x, dir.y, 26);
+        particules.eclat(sx, sy, 30);
+        await wait(DUREES.sceau);
+
+        // 2. Le rabat se soulève en 3D, puis se déplie vers le haut en montrant la doublure rose
+        const optFerme = { duration: DUREES.rabatFerme, easing: 'cubic-bezier(0.55, 0, 0.8, 0.45)', fill: 'forwards' };
+        $('fxFlapClosed').querySelector('.fx-shade').animate([{ opacity: 0 }, { opacity: 0.32 }], optFerme);
+        son.papier((DUREES.rabatFerme + DUREES.rabatOuvert) / 1000, 0.55);
+        await $('fxFlapClosed').animate([{ transform: rabat(0) }, { transform: rabat(-90) }], optFerme).finished;
+        $('fxFlapClosed').style.display = 'none';
+        $('fxFlapOpen').style.display = 'block';
+        // Pendant que le rabat se déplie, la photo ouverte s'installe dessous
+        // et la photo fermée s'efface en fondu (la pochette apparaît en douceur)
+        stage.classList.add('is-open');
+        // Le papier sous le sceau s'efface avec la photo fermée
+        $('fxPatch').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600, easing: 'ease', fill: 'forwards' });
+        const optOuvert = { duration: DUREES.rabatOuvert, easing: 'cubic-bezier(0.2, 0.75, 0.3, 1)', fill: 'forwards' };
+        $('fxFlapOpen').querySelector('.fx-shade').animate([{ opacity: 0.32 }, { opacity: 0 }], optOuvert);
+        await $('fxFlapOpen').animate([{ transform: rabat(90) }, { transform: rabat(0) }], optOuvert).finished;
+
+        // 3. Les calques, identiques à la photo ouverte en dessous, s'effacent en fondu
+        await Promise.all(['fxInside', 'fxFlapOpen'].map(id =>
+          $(id).animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: 'ease-out', fill: 'forwards' }).finished));
+      }
+
       stage.classList.add('is-open');
+      for (const id of ['fxPatch', 'fxInside', 'fxFlapClosed', 'fxFlapOpen', 'fxSealBas']) {
+        $(id).style.display = 'none';
+        $(id).getAnimations({ subtree: true }).forEach(a => a.cancel());
+      }
+      stage.classList.remove('opening');
+      await wait(reduceMotion ? 0 : 120);
 
-      // 2. La petite carte se soulève hors de la pochette blanche/dorée
-      setTimeout(() => {
-        stage.classList.add('lifting');
-      }, 750);
-
-      // 3. Elle pivote en 3D et s'agrandit pour révéler le faire-part
-      setTimeout(() => {
-        stage.classList.remove('lifting');
-        stage.classList.add('card-zoomed');
-        isCardZoomed = true;
-        busy = false;
-      }, 1150);
+      // 4. La carte sort de la pochette
+      await sortirCarte();
+      stage.classList.remove('opening');
+      isCardZoomed = true;
+      busy = false;
     }
 
-    function reopenCard() {
+    async function reopenCard() {
       if (busy || isCardZoomed) return;
       busy = true;
-      const stage = document.getElementById('stage');
-      stage.classList.add('lifting');
-      setTimeout(() => {
-        stage.classList.remove('lifting');
-        stage.classList.add('card-zoomed');
-        isCardZoomed = true;
-        busy = false;
-      }, 350);
+      await sortirCarte();
+      isCardZoomed = true;
+      busy = false;
     }
 
-    function closeCard() {
+    async function closeCard() {
       busy = true;
-      const stage = document.getElementById('stage');
-
-      // 1. La carte se retourne vers sa face rosée au-dessus de la pochette
-      stage.classList.remove('card-zoomed');
-      stage.classList.add('lifting');
-
-      // 2. Elle rentre dans la pochette, laissant l'enveloppe ouverte bien nette à la fin
-      setTimeout(() => {
-        stage.classList.remove('lifting');
-        isCardZoomed = false;
-        busy = false;
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }, 1150);
+      await rentrerCarte();
+      isCardZoomed = false;
+      busy = false;
     }
+
+    // ---------- Geste : appui prolongé ou glissement sur l'enveloppe pour briser le sceau ----------
+    const GESTE = { appui: 650, glisse: 55, tapeCourt: 300, fissureMax: 0.35 };
+    let geste = null, enBris = false;
+
+    (function dessinerFissure() {
+      const seg = pts => 'M' + pts.map(([u, v]) => `${u} ${v}`).join(' L');
+      const d = [seg(REPERES.fissure), ...REPERES.ramifications.map(seg)].join(' ');
+      for (const id of ['crackOmbre', 'crackLumiere']) {
+        const p = $(id);
+        p.setAttribute('d', d);
+        p.setAttribute('pathLength', '1');
+        p.style.strokeDasharray = '1';
+        p.style.strokeDashoffset = '1';
+      }
+    })();
+
+    function tremblement(duree) {
+      const k = [];
+      for (let i = 0; i <= 16; i++) {
+        const a = (i / 16) * 1.4 * (i % 2 ? 1 : -1);
+        k.push({ transform: `translateX(calc(-50% + ${a.toFixed(2)}px)) rotate(${(a * 0.12).toFixed(3)}deg)` });
+      }
+      k[16] = { transform: 'translateX(-50%)' };
+      return $('envClosed').animate(k, { duration: duree, easing: 'linear' });
+    }
+
+    function debutGeste(e) {
+      if (busy || geste || enBris || stage.classList.contains('is-open') || e.button > 0) return;
+      e.preventDefault();
+      if (reduceMotion) { openSequence(); return; }
+      placerHalo();
+      const fissure = ['crackOmbre', 'crackLumiere'].map(id => $(id).animate(
+        [{ strokeDashoffset: 1 }, { strokeDashoffset: GESTE.fissureMax }],
+        { duration: GESTE.appui, easing: 'cubic-bezier(0.5, 0, 0.9, 0.6)', fill: 'forwards' }));
+      const anneau = $('ringFg').animate(
+        [{ strokeDashoffset: 7.854 }, { strokeDashoffset: 0 }],
+        { duration: GESTE.appui, easing: 'linear', fill: 'forwards' });
+      geste = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(),
+        anims: [...fissure, anneau, tremblement(GESTE.appui)] };
+      $('holdRing').classList.add('actif');
+      vibrer(8);
+      son.tension(GESTE.appui / 1000);
+      anneau.onfinish = () => { if (geste && geste.anims.includes(anneau)) briser(null); };
+    }
+
+    function moveGeste(e) {
+      if (!geste || e.pointerId !== geste.id) return;
+      const dx = e.clientX - geste.x0, dy = e.clientY - geste.y0, d = Math.hypot(dx, dy);
+      if (d > GESTE.glisse) briser({ x: dx / d, y: dy / d });
+    }
+
+    function finGeste(e) {
+      if (!geste || e.pointerId !== geste.id) return;
+      const court = performance.now() - geste.t0 < GESTE.tapeCourt;
+      annulerGeste();
+      if (court) { montrerAide(); inclinaison.demander(); }
+    }
+
+    // Relâché trop tôt : la fissure se referme et l'anneau se vide
+    function annulerGeste() {
+      if (!geste) return;
+      for (const a of geste.anims) {
+        // Pas encore démarrée : on l'annule simplement (sinon reverse() sauterait à la fin)
+        if (!a.currentTime) { a.cancel(); continue; }
+        a.onfinish = () => a.cancel();
+        a.updatePlaybackRate(-3);
+      }
+      $('holdRing').classList.remove('actif');
+      son.stopTension();
+      geste = null;
+    }
+
+    async function briser(dir) {
+      const g = geste;
+      geste = null;
+      enBris = true;
+      $('holdRing').classList.remove('actif');
+      // La fissure traverse tout le sceau en un éclair
+      for (const a of g.anims) a.pause();
+      const fin = ['crackOmbre', 'crackLumiere'].map(id => {
+        const p = $(id), cur = parseFloat(getComputedStyle(p).strokeDashoffset) || GESTE.fissureMax;
+        return p.animate([{ strokeDashoffset: cur }, { strokeDashoffset: 0 }], { duration: 90, easing: 'ease-in', fill: 'forwards' });
+      });
+      await fin[0].finished;
+      for (const a of g.anims) a.cancel();
+      await openSequence(dir || { x: 0, y: 1 });
+      fin.forEach(a => a.cancel());
+      enBris = false;
+    }
+
+    function montrerAide() {
+      $('gesteAide').animate([
+        { opacity: 0.9, transform: 'scale(1)' },
+        { opacity: 1, transform: 'scale(1.05)', offset: 0.35 },
+        { opacity: 0.9, transform: 'scale(1)' }
+      ], { duration: 700, easing: 'ease-out' });
+      $('sealGlow').animate(
+        [{ opacity: 0, transform: 'scale(0.7)' }, { opacity: 0.6, transform: 'scale(1.15)', offset: 0.4 }, { opacity: 0, transform: 'scale(1.5)' }],
+        { duration: 700, easing: 'ease-out' });
+      vibrer(6);
+    }
+
+    const env = $('envClosed');
+    env.addEventListener('pointerdown', debutGeste);
+    addEventListener('pointermove', moveGeste);
+    addEventListener('pointerup', finGeste);
+    addEventListener('pointercancel', e => { if (geste && e.pointerId === geste.id) annulerGeste(); });
+    env.addEventListener('contextmenu', e => e.preventDefault());
+    env.addEventListener('dragstart', e => e.preventDefault());
+
+    // ---------- Inclinaison du téléphone : la lumière se déplace subtilement ----------
+    // (souris sur ordinateur ; rien du tout si « réduire les animations » est activé)
+    const inclinaison = (() => {
+      const cible = { x: 0, y: 0 }, cour = { x: 0, y: 0 };
+      let base = null, capteur = false, boucle = 0;
+      const borne = v => Math.max(-1, Math.min(1, v));
+      const bouton = $('boutonLumiere');
+
+      function appliquer() {
+        // Le reflet glisse à l'opposé de l'inclinaison, comme sur un vrai papier glacé
+        const lx = -cour.x, ly = -cour.y;
+        $('lumiere').style.transform = `translate3d(${(lx * 22).toFixed(2)}vw, ${(ly * 16).toFixed(2)}vh, 0)`;
+        $('specSceau').style.transform = `translate3d(${(-22 + lx * 30).toFixed(1)}%, ${(-26 + ly * 30).toFixed(1)}%, 0)`;
+        const cadreFp = $('refletCarte').parentElement.clientWidth;
+        if (cadreFp) {
+          // Centre du reflet : de 5 % à 95 % de la largeur du faire-part
+          const centre = (0.5 + lx * 0.45) * cadreFp, demi = 0.35 * cadreFp;
+          $('refletCarte').style.transform = `translate3d(${(centre - demi).toFixed(1)}px, ${(ly * 6).toFixed(1)}%, 0)`;
+        }
+        // Les ombres de la carte qui vole suivent aussi la lumière
+        LUMIERE.x = -0.42 + lx * 0.3;
+        LUMIERE.y = -0.91 + ly * 0.2;
+      }
+      function animer() {
+        cour.x += (cible.x - cour.x) * 0.12;
+        cour.y += (cible.y - cour.y) * 0.12;
+        appliquer();
+        boucle = (Math.abs(cible.x - cour.x) + Math.abs(cible.y - cour.y) > 0.002) ? requestAnimationFrame(animer) : 0;
+      }
+      function viser(x, y) {
+        if (reduceMotion) { x = 0; y = 0; }   // réglage activé en cours de visite : la lumière se fige
+        cible.x = borne(x); cible.y = borne(y);
+        if (!boucle) boucle = requestAnimationFrame(animer);
+      }
+      function surOrientation(e) {
+        if (e.beta == null || e.gamma == null) return;
+        capteur = true;
+        if (base === null) base = e.beta;
+        base += (e.beta - base) * 0.003;   // se recentre doucement sur la position de lecture
+        viser(e.gamma / 24, (e.beta - base) / 20);
+      }
+      // iPhone (et certains navigateurs récents) : la permission doit être demandée
+      // suite à un geste de l'invité. Ailleurs, les mesures arrivent directement.
+      const permission = typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function';
+      function demander() {
+        if (reduceMotion || capteur || !permission) return;
+        DeviceOrientationEvent.requestPermission()
+          .then(etat => { if (etat !== 'granted') bouton.classList.add('cache'); })
+          .catch(() => {});
+      }
+      if (!reduceMotion && typeof DeviceOrientationEvent !== 'undefined') {
+        addEventListener('deviceorientation', e => {
+          surOrientation(e);
+          if (capteur) bouton.classList.add('cache');
+        });
+        // Bouton seulement si aucune mesure n'arrive d'elle-même (téléphone qui attend la permission)
+        if (permission) setTimeout(() => {
+          if (!capteur && matchMedia('(pointer: coarse)').matches) bouton.classList.add('visible');
+        }, 900);
+        bouton.addEventListener('click', demander);
+      }
+      if (!reduceMotion) {
+        // Sur ordinateur (pas de capteur) : la lumière suit la souris
+        addEventListener('pointermove', e => {
+          if (capteur || e.pointerType !== 'mouse') return;
+          viser(1 - (e.clientX / innerWidth) * 2, 1 - (e.clientY / innerHeight) * 2);
+        });
+        appliquer();
+      }
+      return { demander };
+    })();
+
+    // Sans animations, un simple toucher ouvre l'enveloppe : les textes d'aide le disent
+    function textesGeste() {
+      $('gesteAide').textContent = reduceMotion
+        ? "Touchez le sceau pour ouvrir l'enveloppe"
+        : "Maintenez le sceau ou glissez dessus pour l'ouvrir";
+      $('envClosed').alt = reduceMotion
+        ? "Enveloppe fermée du faire-part : touchez-la pour l'ouvrir (ou appuyez sur Entrée)"
+        : "Enveloppe fermée du faire-part : maintenez le sceau ou glissez dessus pour l'ouvrir (ou appuyez sur Entrée)";
+    }
+    textesGeste();
+    const surChangementMouvement = e => { reduceMotion = e.matches; textesGeste(); };
+    if (mqMouvement.addEventListener) mqMouvement.addEventListener('change', surChangementMouvement);
+    else if (mqMouvement.addListener) mqMouvement.addListener(surChangementMouvement);
+
+    placerHalo();
+    addEventListener('resize', () => { if (!stage.classList.contains('is-open')) placerHalo(); });
+    $('envClosed').addEventListener('load', placerHalo);
 
     async function sendResponse(choice) {
       const name = document.getElementById('guestName').value.trim();
       const count = document.getElementById('guestCount').value || "1";
       const status = document.getElementById('statusMessage');
+
+      if (!document.getElementById('consignesOk').checked) {
+        status.textContent = "Merci de lire et d'accepter les consignes avant de répondre.";
+        showTab('Consignes', true);
+        return;
+      }
 
       if (!name) {
         status.textContent = "Merci d'indiquer le nom de votre famille avant de répondre.";
@@ -303,6 +2129,8 @@
       }
 
       status.textContent = "Envoi de votre réponse...";
+      const buttons = document.querySelectorAll('#rsvpBox button');
+      buttons.forEach(b => b.disabled = true);
 
       try {
         const response = await fetch(FORMSPREE_URL, {
@@ -311,24 +2139,36 @@
           body: JSON.stringify({
             Famille: name,
             Reponse: choice,
-            Nombre_de_personnes: choice.startsWith("OUI") ? count : "0"
+            Nombre_de_personnes: choice.startsWith("OUI") ? count : "0",
+            Consignes_acceptees: "Oui"
           })
         });
 
         if (response.ok) {
-          document.getElementById('rsvpBox').innerHTML = `
-            <h2>Merci ${name} !</h2>
-            <p style="color:#6b1d2f; font-weight:bold;">Votre réponse (${choice}) a bien été enregistrée.</p>
-            <p style="font-size:13px; color:#777;">La carte retourne dans sa pochette...</p>
-          `;
+          // Construit le message avec textContent : le nom saisi n'est jamais interprété comme du HTML
+          const box = document.getElementById('rsvpBox');
+          box.replaceChildren();
+          box.setAttribute('role', 'status');
+          box.setAttribute('aria-live', 'polite');
+          const title = document.createElement('h2');
+          title.textContent = `Merci ${name} !`;
+          const confirmation = document.createElement('p');
+          confirmation.style.cssText = 'color:#6b1d2f; font-weight:bold;';
+          confirmation.textContent = `Votre réponse (${choice}) a bien été enregistrée.`;
+          const note = document.createElement('p');
+          note.style.cssText = 'font-size:13px; color:#777;';
+          note.textContent = 'La carte retourne dans sa pochette...';
+          box.append(title, confirmation, note);
           setTimeout(() => {
             closeCard();
           }, 2200);
         } else {
           status.textContent = "Une erreur s'est produite. Réessayez.";
+          buttons.forEach(b => b.disabled = false);
         }
       } catch (error) {
         status.textContent = "Problème de connexion. Réessayez.";
+        buttons.forEach(b => b.disabled = false);
       }
     }
   </script>
