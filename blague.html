@@ -1829,28 +1829,23 @@
       stage.classList.remove('card-ready');
     }
 
-    // ===== BLAGUE : musique dès le premier toucher (lecteur YouTube intégré) =====
-    const MUSIC_ID = "4Cw_sgFePv4";
-    let musicOn = false, musicFrame = null;
-    function ytCmd(fn) {
-      try { musicFrame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: fn, args: [] }), '*'); } catch (e) {}
-    }
+    // ===== BLAGUE : musique (fichier terrasser.mp3 à mettre à côté de ce fichier) =====
+    let musicOn = false, musicAudio = null;
     function startMusic() {
-      if (musicFrame) return;
-      musicFrame = document.createElement('iframe');
-      musicFrame.allow = 'autoplay';
-      musicFrame.title = 'Musique';
-      musicFrame.width = 200; musicFrame.height = 200;
-      musicFrame.src = 'https://www.youtube.com/embed/' + MUSIC_ID +
-        '?autoplay=1&playsinline=1&controls=0&loop=1&playlist=' + MUSIC_ID + '&enablejsapi=1';
-      document.getElementById('musicBox').appendChild(musicFrame);
+      if (musicAudio) return;
+      musicAudio = new Audio('terrasser.mp3');
+      musicAudio.loop = true;
+      musicAudio.volume = 0.9;
+      const p = musicAudio.play();
+      if (p && p.catch) p.catch(() => { musicAudio = null; });
       musicOn = true;
-      const b = document.getElementById('soundBtn');
-      b.style.display = 'block'; b.textContent = '🔊';
+      const btn = document.getElementById('soundBtn');
+      btn.style.display = 'block'; btn.textContent = '🔊';
     }
     function toggleSound() {
+      if (!musicAudio) return;
       musicOn = !musicOn;
-      ytCmd(musicOn ? 'playVideo' : 'pauseVideo');
+      if (musicOn) musicAudio.play(); else musicAudio.pause();
       document.getElementById('soundBtn').textContent = musicOn ? '🔊' : '🔇';
     }
     document.addEventListener('pointerdown', startMusic, { once: true, capture: true });
