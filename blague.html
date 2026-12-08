@@ -367,8 +367,7 @@
       max-width: 420px;
       min-height: 78vh;
       margin: 20px auto;
-      transform-style: preserve-3d;
-      transform: rotateY(180deg);
+      /* Carte finale à plat, sans 3D : sur iPhone, le découpage (clip-path) aplatissait la 3D et montrait le dos « Y & Z » à l envers */
       visibility: hidden;
       opacity: 0;
       pointer-events: none;
@@ -413,7 +412,7 @@
 
     /* Face avant (petite carte rosée) */
     .card-front {
-      position: absolute;
+      display: none !important; /* carte finale à plat : la face rose ne sert qu à la carte qui vole */
       inset: 0;
       background: linear-gradient(160deg, #eed7cf 0%, #dfc0b6 100%);
       border: 1px solid #d4af37;
@@ -441,7 +440,6 @@
       position: relative;
       background: #ffffff;
       padding: 18px;
-      transform: rotateY(180deg);
       display: flex;
       flex-direction: column;
       align-items: center;
