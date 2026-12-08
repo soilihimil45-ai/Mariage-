@@ -789,8 +789,9 @@
     .rsvp-verrou p { margin: 0 0 10px; }
     .btn-consignes { background: #6b1d2f; color: #fff; }
     .rsvp-champs { border: 0; margin: 0; padding: 0; min-width: 0; }
-    .rsvp-champs:disabled { opacity: 0.45; }
-    .rsvp-champs:disabled button, .rsvp-champs:disabled input { cursor: not-allowed; }
+    /* Tant que les consignes ne sont pas acceptées : « Oui » et le nombre de personnes sont grisés,
+       mais le nom et « Non, désolé(e) » restent utilisables (pas besoin des consignes pour décliner) */
+    .rsvp-champs [disabled] { opacity: 0.45; cursor: not-allowed; }
     .fp-itineraire { margin-bottom: 16px; }
     .fp-itineraire a {
       display: inline-block;
@@ -1103,17 +1104,17 @@
         <div class="rsvp-box" id="rsvpBox">
           <h2>Confirmez votre présence</h2>
           <div class="rsvp-verrou" id="rsvpVerrou">
-            <p>Pour répondre, lisez d'abord les consignes du mariage et cochez la case en bas de l'onglet.</p>
+            <p>Pour répondre « Oui », lisez d'abord les consignes du mariage et cochez la case en bas de l'onglet.<br>Vous ne pouvez pas venir ? Indiquez simplement votre nom et appuyez sur « Non, désolé(e) ».</p>
             <button type="button" class="btn-consignes" onclick="showTab('Consignes', true)">Lire les consignes</button>
           </div>
-          <fieldset class="rsvp-champs" id="rsvpChamps" disabled>
+          <fieldset class="rsvp-champs" id="rsvpChamps">
             <label for="guestName">Nom de la famille / Prénom</label>
             <input type="text" id="guestName" placeholder="Ex : Famille Martin" autocomplete="name" required>
             <label for="guestCount">Nombre de personnes</label>
-            <input type="number" id="guestCount" placeholder="Ex : 1, 2…" min="1" max="15" inputmode="numeric">
+            <input type="number" id="guestCount" placeholder="Ex : 1, 2…" min="1" max="15" inputmode="numeric" disabled>
 
             <div class="btn-group">
-              <button type="button" class="btn-yes" onclick="sendResponse('OUI, avec plaisir')">Oui, avec plaisir</button>
+              <button type="button" class="btn-yes" id="btnOui" disabled onclick="sendResponse('OUI, avec plaisir')">Oui, avec plaisir</button>
               <button type="button" class="btn-no" onclick="sendResponse('NON, désolé(e)')">Non, désolé(e)</button>
             </div>
           </fieldset>
@@ -1270,9 +1271,14 @@
     }
 
     // Déverrouille le formulaire seulement quand les consignes sont acceptées
-    function toggleConsignes() {
+    function majVerrou() {
       const ok = document.getElementById('consignesOk').checked;
-      document.getElementById('rsvpChamps').disabled = !ok;
+      document.getElementById('btnOui').disabled = !ok;
+      document.getElementById('guestCount').disabled = !ok;
+      return ok;
+    }
+    function toggleConsignes() {
+      const ok = majVerrou();
       document.getElementById('rsvpVerrou').hidden = ok;
       const badge = document.getElementById('tabBadge');
       badge.textContent = ok ? 'lues ✓' : 'à lire';
@@ -2144,7 +2150,8 @@
       const count = document.getElementById('guestCount').value || "1";
       const status = document.getElementById('statusMessage');
 
-      if (!document.getElementById('consignesOk').checked) {
+      const consignesOk = document.getElementById('consignesOk').checked;
+      if (choice.startsWith('OUI') && !consignesOk) {
         status.textContent = "Merci de lire et d'accepter les consignes avant de répondre.";
         showTab('Consignes', true);
         return;
@@ -2167,7 +2174,7 @@
             Famille: name,
             Reponse: choice,
             Nombre_de_personnes: choice.startsWith("OUI") ? count : "0",
-            Consignes_acceptees: "Oui"
+            Consignes_acceptees: consignesOk ? "Oui" : "Non lues (ne vient pas)"
           })
         });
 
@@ -2191,11 +2198,11 @@
           }, 2200);
         } else {
           status.textContent = "Une erreur s'est produite. Réessayez.";
-          buttons.forEach(b => b.disabled = false);
+          buttons.forEach(b => b.disabled = false); majVerrou();
         }
       } catch (error) {
         status.textContent = "Problème de connexion. Réessayez.";
-        buttons.forEach(b => b.disabled = false);
+        buttons.forEach(b => b.disabled = false); majVerrou();
       }
     }
   </script>
